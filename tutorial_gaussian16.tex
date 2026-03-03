@@ -1,0 +1,1217 @@
+\documentclass[a4paper,11pt]{article}
+
+% Pacotes essenciais
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{physics}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[margin=2.5cm,headheight=14pt]{geometry}
+\usepackage{tcolorbox}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{booktabs}
+
+% Configurações de caixas coloridas
+\tcbuselibrary{theorems,skins,breakable}
+
+% Caixa azul: Resultado principal
+\newtcolorbox{resultado}{
+    colback=blue!5!white,
+    colframe=blue!75!black,
+    fonttitle=\bfseries,
+    title=Resultado Principal,
+    breakable
+}
+
+% Caixa verde: Interpretação física
+\newtcolorbox{interpretacao}{
+    colback=green!5!white,
+    colframe=green!75!black,
+    fonttitle=\bfseries,
+    title=Interpretação Física,
+    breakable
+}
+
+% Caixa laranja: Atenção / Ponto importante
+\newtcolorbox{atencao}{
+    colback=orange!5!white,
+    colframe=orange!75!black,
+    fonttitle=\bfseries,
+    title=Atenção,
+    breakable
+}
+
+% Caixa amarela: Dica
+\newtcolorbox{dica}{
+    colback=yellow!5!white,
+    colframe=yellow!75!black,
+    fonttitle=\bfseries,
+    title=Dica,
+    breakable
+}
+
+% Caixa roxa: Conceito teórico
+\newtcolorbox{conceito}{
+    colback=purple!5!white,
+    colframe=purple!75!black,
+    fonttitle=\bfseries,
+    title=Conceito Fundamental,
+    breakable
+}
+
+% Caixa vermelha: Teorema/Postulado
+\newtcolorbox{teorema}{
+    colback=red!5!white,
+    colframe=red!75!black,
+    fonttitle=\bfseries,
+    title=Teorema,
+    breakable
+}
+
+% Caixa ciano: Contexto / Nota
+\newtcolorbox{contexto}{
+    colback=cyan!5!white,
+    colframe=cyan!75!black,
+    fonttitle=\bfseries,
+    title=Contexto,
+    breakable
+}
+
+% Caixa cinza: Input/Output do Gaussian
+\newtcolorbox{gaussianbox}[1][]{
+    colback=gray!5!white,
+    colframe=gray!75!black,
+    fonttitle=\bfseries,
+    title=#1,
+    breakable
+}
+
+% ============================================
+% CONFIGURAÇÕES PERSONALIZÁVEIS
+% ============================================
+
+\newcommand{\nomemateria}{Tutorial de Gaussian16}
+\newcommand{\nomeprofessor}{Dr. Ely Miranda}
+\newcommand{\emailprofessor}{elygiancoli@hotmail.com}
+\newcommand{\nomealuno}{Filipe}
+\newcommand{\dataaula}{Março de 2026}
+\newcommand{\tituloaula}{Introdução ao Gaussian16}
+
+% ============================================
+
+% Configurar cabeçalho e rodapé
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{
+    \textbf{\nomemateria} \\
+}
+\fancyfoot[C]{\thepage}
+
+% Remover indentação de parágrafos
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+% Configuração do listings para inputs Gaussian
+\lstdefinestyle{gaussian}{
+    backgroundcolor=\color{gray!10},
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=single,
+    rulecolor=\color{gray!50},
+    numbers=none,
+    xleftmargin=1em,
+    framexleftmargin=0.5em,
+    showstringspaces=false,
+    showlines=true,
+    literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+             {ã}{{\~a}}1 {õ}{{\~o}}1 {ç}{{\c{c}}}1
+             {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+}
+
+\lstdefinestyle{bash}{
+    backgroundcolor=\color{black!5},
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=single,
+    rulecolor=\color{black!30},
+    numbers=none,
+    xleftmargin=1em,
+    framexleftmargin=0.5em,
+    showstringspaces=false,
+    language=bash,
+}
+
+% ============================================
+
+\title{\textbf{\tituloaula} \\ \nomemateria}
+\date{\dataaula}
+
+% ============================================
+% INÍCIO DO DOCUMENTO
+% ============================================
+
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+
+\tableofcontents
+
+%==============================================================================
+\section{O tutorial}
+%==============================================================================
+
+Este tutorial tem o objetivo familiarizar você com o Gaussian16. Você será capaz de montar seus próprios inputs, submetê-los no cluster e analisar os resultados. Usaremos o \textbf{naftaleno (C$_{10}$H$_8$)} como molécula-exemplo em todo o material.
+
+\textbf{Convenção:} Blocos cinza com borda são inputs do Gaussian. Blocos com fundo escuro são comandos de terminal.
+
+O \textbf{Gaussian} é um software de química computacional --- provavelmente o mais utilizado no mundo. A versão atual é a \textbf{Gaussian16} (G16). Ele é capaz de resolver a equação de Schrödinger para moléculas usando diversos métodos de estrutura eletrônica.
+
+\textbf{O que o G16 faz:}
+\begin{itemize}
+    \item Otimiza geometrias moleculares (encontra a forma mais estável da molécula)
+    \item Calcula energias (energia total, energia de ionização, afinidade eletrônica)
+    \item Calcula frequências vibracionais (espectro de infravermelho)
+    \item Calcula orbitais moleculares (HOMO, LUMO, etc.)
+    \item E muito mais (excitações eletrônicas, propriedades termodinâmicas, etc.)
+\end{itemize}
+
+\textbf{Fluxo de trabalho:}
+
+\begin{lstlisting}[style=gaussian]
+Input (.com)  --->  Gaussian16  --->  Output (.log)
+                                --->  Checkpoint (.chk)
+\end{lstlisting}
+
+\begin{enumerate}
+    \item Você escreve um \textbf{arquivo de input} 
+    \item O Gaussian lê esse arquivo e faz o cálculo
+    \item Ele gera um \textbf{arquivo de output} (\texttt{.log} ou \texttt{.out}) com os resultados e um arquivo de checkpoint (.chk)
+    \item Você analisa o output (manualmente ou com software como Chemcraft)
+\end{enumerate}
+
+%==============================================================================
+\section{Breve base teórica}
+%==============================================================================
+
+Quando você roda um cálculo, precisa escolher um \textbf{método de estrutura eletrônica} e um \textbf{conjunto de base} (como representar os orbitais). Pense assim:
+
+\begin{itemize}
+    \item \textbf{Método} = receita de bolo (como preparar)
+    \item \textbf{Conjunto de base} = ingredientes (com o que preparar)
+\end{itemize}
+
+\subsubsection{HF (Hartree-Fock)}
+
+O método mais básico. Trata cada elétron como se estivesse num campo médio dos demais. Rápido, mas \textbf{ignora a correlação eletrônica}. Quase nunca usado sozinho hoje em dia, mas é a base dos demais métodos.
+
+\subsubsection{DFT (Teoria do Funcional da Densidade)}
+
+\begin{conceito}
+O método mais usado na química computacional moderna. Em vez de calcular a função de onda de $N$ elétrons (3$N$ variáveis!), a DFT usa a \textbf{densidade eletrônica} $\rho(\mathbf{r})$ (apenas 3 variáveis) para obter a energia do sistema:
+\begin{equation}
+    E[\rho] = T_s[\rho] + V_{ext}[\rho] + J[\rho] + E_{xc}[\rho]
+\end{equation}
+onde $E_{xc}[\rho]$ é o funcional de troca-correlação --- a parte que distingue os diferentes funcionais.
+\end{conceito}
+
+Inclui correlação eletrônica de forma aproximada através de \textbf{funcionais}. Relação custo-benefício excelente.
+
+\textbf{Funcionais comuns:}
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+\textbf{Funcional} & \textbf{Tipo} & \textbf{Quando usar} \\
+\midrule
+B3LYP & Híbrido & Geometrias, frequências --- o ``arroz com feijão'' \\
+$\omega$B97X-D & Range-separated + dispersão & Interações fracas, ânions, maior precisão \\
+CAM-B3LYP & Range-separated & Excitações eletrônicas, transferência de carga \\
+M06-2X & Minnesota & Termoquímica, barreiras de ativação \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{dica}
+Na dúvida, comece com \textbf{B3LYP} para otimização de geometria e \textbf{$\omega$B97X-D} ou \textbf{CAM-B3LYP} para cálculos de energia mais precisos (single points).
+\end{dica}
+
+\subsubsection{MP2 (Møller-Plesset de segunda ordem)}
+
+Inclui correlação eletrônica de forma sistemática (teoria de perturbação). Mais caro que DFT, mas às vezes mais confiável. Uso: geometrias de referência, interações fracas.
+
+\subsubsection{Coupled Cluster}
+
+O ``padrão ouro'' da química computacional. Extremamente preciso, mas extremamente caro. Uso: benchmarks, moléculas pequenas, quando precisa de alta precisão.
+
+\begin{resultado}
+\textbf{Hierarquia de precisão (e custo!):}
+\begin{equation*}
+    \text{HF} \;<\; \text{DFT} \;<\; \text{MP2} \;<\; \text{CCSD} \;<\; \text{CCSD(T)}
+\end{equation*}
+Da esquerda para a direita: aumenta o custo computacional e a precisão.
+\end{resultado}
+
+\subsection{Conjuntos de Base}
+
+O conjunto de base define \textbf{como os orbitais atômicos são representados matematicamente}. Na prática, é um conjunto de funções matemáticas centradas em cada átomo.
+
+\subsubsection{Bases de Pople}
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+\textbf{Base} & \textbf{Descrição} & \textbf{Tamanho} \\
+\midrule
+STO-3G & Mínima --- nunca use para resultados sérios! & Muito pequena \\
+6-31G & Split-valence dupla zeta & Pequena \\
+6-31G(d) ou 6-31G* & Com funções de polarização & Média \\
+6-31+G(d) & Com funções difusas (+) & Média-grande \\
+6-311++G(d,p) & Triple-zeta com difusas e polarização & Grande \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsubsection{Bases de Dunning}
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+\textbf{Base} & \textbf{Descrição} & \textbf{Tamanho} \\
+\midrule
+cc-pVDZ & Correlação-consistente double-zeta & Média \\
+cc-pVTZ & Triple-zeta & Grande \\
+aug-cc-pVDZ & Com funções difusas (augmented) & Média-grande \\
+aug-cc-pVTZ & Triple-zeta augmentada & Grande \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{atencao}
+\textbf{Funções difusas para ânions!}
+
+Se você está calculando um \textbf{ânion} (molécula com carga negativa), use funções difusas (o \texttt{+} em Pople ou \texttt{aug-} em Dunning). Ânions têm o elétron extra mais ``espalhado'', e sem funções difusas o cálculo não consegue descrevê-lo corretamente.
+
+\begin{itemize}
+    \item Neutro: \texttt{6-31G(d)} funciona bem
+    \item Ânion: precisa de \texttt{6-31+G(d)} ou \texttt{aug-cc-pVDZ} no mínimo!
+\end{itemize}
+\end{atencao}
+
+\subsection{Quando usar cada combinação}
+
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+\textbf{Tarefa} & \textbf{Método/Base sugerido} \\
+\midrule
+Otimização de geometria (exploratória) & B3LYP/6-31G(d) \\
+Otimização de geometria (melhor) & $\omega$B97X-D/6-31+G(d,p) \\
+Frequências vibracionais & Mesmo nível da otimização \\
+Single point (neutro) & $\omega$B97X-D/aug-cc-pVDZ \\
+Single point (ânion) & $\omega$B97X-D/aug-cc-pVDZ (difusas obrigatórias!) \\
+Alta precisão (benchmark) & CCSD(T)/aug-cc-pVTZ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+%==============================================================================
+\section{Estrutura de um input do Gaussian}
+%==============================================================================
+
+O arquivo de input é um \textbf{arquivo de texto puro}. Você pode criar e editar com qualquer editor de texto (\texttt{nano}, \texttt{vim}, \texttt{VSCode}, etc.). A extensão típica é \texttt{.com}.
+
+\subsection{Anatomia do input}
+
+\begin{lstlisting}[style=gaussian]
+%nproc=8
+%mem=4GB
+%chk=naftaleno.chk
+#p B3LYP/6-31G(d) opt freq
+
+Otimizacao de geometria do naftaleno
+
+0 1
+C    0.000000    0.707600    0.000000
+C    0.000000   -0.707600    0.000000
+...
+H    3.373300   -1.239000    0.000000
+
+\end{lstlisting}
+
+Vamos destrinchar cada parte:
+
+\subsection{Link 0 Commands (linhas com \texttt{\%})}
+
+Essas linhas configuram \textbf{recursos computacionais}:
+
+\begin{lstlisting}[style=gaussian]
+%nproc=8             ! Numero de processadores (cores)
+%mem=4GB             ! Memoria RAM alocada
+%chk=naftaleno.chk   ! Nome do arquivo checkpoint
+\end{lstlisting}
+
+\begin{dica}
+\begin{itemize}
+    \item \texttt{\%nproc}: No cluster, use o que está disponível no nó (tipicamente 8--32).
+    \item \texttt{\%mem}: Regra geral: 1--2 GB por processador. Se tem 8 cores, use 4--8 GB.
+    \item \texttt{\%chk}: Sempre defina! O \texttt{.chk} é usado pelo Chemcraft para visualizar orbitais. Depois você converte para \texttt{.fchk} com o comando \texttt{formchk}.
+\end{itemize}
+\end{dica}
+
+\subsection{Linha de Rota (\textit{Route Section} --- começa com \texttt{\#})}
+
+Esta é a linha mais importante. Define \textbf{o que} o Gaussian vai fazer:
+
+\begin{lstlisting}[style=gaussian]
+#p B3LYP/6-31G(d) opt freq
+\end{lstlisting}
+
+Destrinchando:
+\begin{itemize}
+    \item \texttt{\#p} = modo verbose (imprime muitos detalhes no output --- recomendado!)
+    \item \texttt{B3LYP} = método (funcional DFT)
+    \item \texttt{6-31G(d)} = conjunto de base
+    \item \texttt{opt} = otimizar a geometria
+    \item \texttt{freq} = calcular frequências vibracionais após a otimização
+\end{itemize}
+
+Outros exemplos:
+
+\begin{lstlisting}[style=gaussian]
+#p wB97XD/aug-cc-pVDZ sp             ! Single point
+#p B3LYP/6-31G(d) opt freq pop=full  ! Opt + freq + analise populacional
+#p MP2/cc-pVDZ opt                    ! Otimizacao com MP2
+\end{lstlisting}
+
+\begin{atencao}
+\textbf{Atenção ao nome do funcional no Gaussian:}
+\begin{itemize}
+    \item $\omega$B97X-D escreve-se \texttt{wB97XD} (sem hífen)
+    \item CAM-B3LYP escreve-se \texttt{CAM-B3LYP} (com hífens)
+    \item M06-2X escreve-se \texttt{M062X} (sem hífen)
+\end{itemize}
+\end{atencao}
+
+\subsection{Título}
+
+Uma linha descritiva do cálculo. O Gaussian ignora esta linha, mas é útil para você se organizar:
+
+\begin{lstlisting}[style=gaussian]
+Otimizacao de geometria do naftaleno - B3LYP/6-31G(d)
+\end{lstlisting}
+
+\subsection{Carga e multiplicidade}
+
+\begin{conceito}
+Dois números separados por espaço definem o estado eletrônico da molécula:
+
+\begin{lstlisting}[style=gaussian]
+0 1
+\end{lstlisting}
+
+\begin{itemize}
+    \item \textbf{Carga} = carga total da molécula
+    \begin{itemize}
+        \item \texttt{0} = neutro
+        \item \texttt{-1} = ânion (um elétron a mais)
+        \item \texttt{+1} = cátion (um elétron a menos)
+    \end{itemize}
+    \item \textbf{Multiplicidade} = $2S + 1$, onde $S$ é o spin total
+    \begin{itemize}
+        \item \texttt{1} (singleto) = todos os elétrons emparelhados
+        \item \texttt{2} (dupleto) = 1 elétron desemparelhado
+        \item \texttt{3} (tripleto) = 2 elétrons desemparelhados
+    \end{itemize}
+\end{itemize}
+\end{conceito}
+
+\subsection{Coordenadas atômicas}
+
+Cada linha contém: \texttt{Símbolo\_atômico \; X \; Y \; Z} (em \AA ngströms).
+
+\begin{lstlisting}[style=gaussian]
+C    0.000000    0.707600    0.000000
+C    0.000000   -0.707600    0.000000
+H    1.248900    2.482100    0.000000
+\end{lstlisting}
+
+\begin{dica}
+\textbf{De onde vêm as coordenadas?}
+\begin{itemize}
+    \item Bancos de dados: \textbf{PubChem}, \textbf{CCCBDB (NIST)}, \textbf{ChemSpider}
+    \item Software de desenho molecular: \textbf{Avogadro} ou \textbf{GaussView}
+    \item Output de um cálculo anterior (geometria otimizada)
+\end{itemize}
+\end{dica}
+
+\begin{atencao}
+O input \textbf{DEVE} terminar com pelo menos uma linha em branco após as coordenadas. Sem isso, o Gaussian dá erro!
+\end{atencao}
+
+%==============================================================================
+\section{A Molécula --- Naftaleno (C$_{10}$H$_8$)}
+%==============================================================================
+
+\subsection{Sobre o Naftaleno}
+
+O naftaleno é um \textbf{hidrocarboneto policíclico aromático (PAH)} composto por dois anéis de benzeno fundidos. É a molécula mais simples da família dos PAHs.
+
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+\textbf{Propriedade} & \textbf{Valor} \\
+\midrule
+Fórmula molecular & C$_{10}$H$_8$ \\
+Grupo de simetria & D$_{2h}$ \\
+Número de átomos & 18 (10 C + 8 H) \\
+Elétrons & 68 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Coordenadas cartesianas}
+
+As coordenadas abaixo vêm do banco de dados \textbf{PubChem} (CID 931), em \AA ngströms:
+
+\begin{lstlisting}[style=gaussian]
+18
+
+C     0.000000     0.707600     0.000100
+C     0.000000    -0.707600     0.000000
+C     1.225000     1.394400     0.000000
+C     1.225000    -1.394400     0.000100
+C    -1.225000     1.394300     0.000000
+C    -1.225000    -1.394300     0.000000
+C     2.432700     0.695900    -0.000100
+C     2.432700    -0.695800     0.000000
+C    -2.432700     0.695800     0.000000
+C    -2.432700    -0.695800    -0.000100
+H     1.248900     2.482100    -0.000100
+H     1.248900    -2.482200     0.000100
+H    -1.249000     2.482100     0.000100
+H    -1.248900    -2.482200    -0.000100
+H     3.373200     1.239100    -0.000100
+H     3.373300    -1.239000    -0.000100
+H    -3.373200     1.239000     0.000000
+H    -3.373300    -1.239000    -0.000100
+\end{lstlisting}
+
+\begin{interpretacao}
+Estas são coordenadas de uma geometria 3D pré-otimizada. Quando você rodar a otimização de geometria (\texttt{opt}), o Gaussian vai ajustar estas coordenadas até encontrar o mínimo de energia. A geometria inicial não precisa ser perfeita --- apenas razoável.
+\end{interpretacao}
+
+\subsection{Input completo de exemplo}
+
+Copie e cole num arquivo chamado \texttt{naftaleno\_opt.com}:
+
+\begin{lstlisting}[style=gaussian]
+%nproc=8
+%mem=4GB
+%chk=naftaleno.chk
+#p B3LYP/6-31G(d) opt freq
+
+Otimizacao de geometria e frequencias do naftaleno - B3LYP/6-31G(d)
+
+0 1
+C     0.000000     0.707600     0.000100
+C     0.000000    -0.707600     0.000000
+C     1.225000     1.394400     0.000000
+C     1.225000    -1.394400     0.000100
+C    -1.225000     1.394300     0.000000
+C    -1.225000    -1.394300     0.000000
+C     2.432700     0.695900    -0.000100
+C     2.432700    -0.695800     0.000000
+C    -2.432700     0.695800     0.000000
+C    -2.432700    -0.695800    -0.000100
+H     1.248900     2.482100    -0.000100
+H     1.248900    -2.482200     0.000100
+H    -1.249000     2.482100     0.000100
+H    -1.248900    -2.482200    -0.000100
+H     3.373200     1.239100    -0.000100
+H     3.373300    -1.239000    -0.000100
+H    -3.373200     1.239000     0.000000
+H    -3.373300    -1.239000    -0.000100
+
+\end{lstlisting}
+%nao pulou linha acima
+
+\begin{atencao}
+Não esqueça: o arquivo \textbf{DEVE} terminar com uma \textbf{linha em branco} após as coordenadas!
+\end{atencao}
+
+%==============================================================================
+\section{Otimização de geometria}
+%==============================================================================
+
+\subsection{O que é e por que fazer?}
+
+\begin{conceito}
+\textbf{Otimização de geometria} é o processo de encontrar a \textbf{estrutura de menor energia} da molécula --- ou seja, a conformação mais estável. O Gaussian parte da geometria inicial e vai ajustando as posições dos átomos até que as forças sobre cada átomo sejam essencialmente zero.
+
+\textbf{Por que é obrigatório?}
+\begin{itemize}
+    \item Se você não otimizar, está calculando propriedades de uma geometria \textbf{arbitrária}, não da geometria real
+    \item Todas as propriedades (energia, frequências, orbitais) são sensíveis à geometria
+    \item Frequências vibracionais só fazem sentido num ponto estacionário (geometria otimizada)
+\end{itemize}
+\end{conceito}
+
+\subsection{Input para otimização + frequências}
+
+Usaremos o input acima. O keyword \texttt{opt freq} pede duas coisas:
+
+\begin{enumerate}
+    \item \texttt{opt} --- otimizar a geometria
+    \item \texttt{freq} --- calcular as frequências vibracionais \textbf{na geometria otimizada}
+\end{enumerate}
+
+\subsection{Como verificar a convergência no output}
+
+Quando o cálculo terminar, abra o arquivo \texttt{.log} (output). Procure por:
+
+\subsubsection{Mensagem de sucesso}
+
+No final do arquivo:
+
+\begin{lstlisting}[style=gaussian]
+-- Stationary point found.
+\end{lstlisting}
+
+E, no fim absoluto:
+
+\begin{lstlisting}[style=gaussian]
+Normal termination of Gaussian 16
+\end{lstlisting}
+
+Se o arquivo termina com \texttt{Error termination}, algo deu errado.
+
+\subsubsection{Critérios de convergência}
+
+O Gaussian monitora 4 critérios. \textbf{Todos} devem estar com ``YES'':
+
+\begin{lstlisting}[style=gaussian]
+         Item               Value     Threshold  Converged?
+ Maximum Force            0.000003     0.000450     YES
+ RMS     Force            0.000001     0.000300     YES
+ Maximum Displacement     0.000123     0.001800     YES
+ RMS     Displacement     0.000045     0.001200     YES
+\end{lstlisting}
+
+\begin{dica}
+No terminal, verifique rapidamente com:
+\begin{lstlisting}[style=bash]
+$ grep "Converged?" naftaleno_opt.log | tail -4
+\end{lstlisting}
+Se todas as 4 linhas mostram ``YES'', a otimização convergiu.
+\end{dica}
+
+\subsubsection{Energia final}
+
+Procure a última ocorrência de \texttt{SCF Done}:
+
+\begin{lstlisting}[style=bash]
+$ grep "SCF Done" naftaleno_opt.log | tail -1
+\end{lstlisting}
+
+Resultado típico:
+\begin{lstlisting}[style=gaussian]
+SCF Done:  E(RB3LYP) = -385.908721635     A.U. after    9 cycles
+\end{lstlisting}
+
+A energia está em \textbf{Hartree} (unidade atômica). Para converter: 1 Hartree = 27.2114 eV = 627.509 kcal/mol.
+
+\subsubsection{Frequências vibracionais}
+
+\begin{atencao}
+\textbf{Frequências imaginárias!}
+
+A molécula tem $3N - 6$ frequências vibracionais (para moléculas não lineares), onde $N$ é o número de átomos.
+
+\textbf{Naftaleno:} $3 \times 18 - 6 = \mathbf{48}$ frequências vibracionais.
+
+\textbf{REGRA DE OURO:} Todas as frequências devem ser \textbf{positivas}. Se houver alguma frequência \textbf{negativa} (``imaginária''), a geometria \textbf{NÃO} é um mínimo --- é um ponto de sela (estado de transição) ou a otimização não convergiu corretamente.
+\end{atencao}
+
+Para verificar:
+
+\begin{lstlisting}[style=bash]
+$ grep "Frequencies" naftaleno_opt.log
+\end{lstlisting}
+
+Saída típica:
+\begin{lstlisting}[style=gaussian]
+Frequencies --   170.3521   175.2845   358.4712
+Frequencies --   362.0153   466.3284   475.8712
+...
+\end{lstlisting}
+
+Se todas são positivas, a geometria está correta!
+
+\begin{dica}
+A geometria final otimizada aparece no output. Você pode extraí-la usando o Chemcraft (abrir o \texttt{.log} e selecionar a última geometria) ou buscar no output pela frase ``Standard orientation'' --- a última ocorrência é a geometria otimizada.
+\end{dica}
+
+
+
+%==============================================================================
+\section{Cálculos single point}
+%==============================================================================
+
+Um cálculo \textbf{single point} (SP) calcula a energia e outras propriedades da molécula \textbf{numa geometria fixa} --- sem otimizar nada. É como tirar uma ``foto'' da molécula num dado instante.
+
+\textbf{Quando usar?}
+\begin{enumerate}
+    \item Quando você já tem uma geometria otimizada e quer calcular a energia num \textbf{nível de teoria mais alto}
+    \item Quando quer comparar energias entre duas espécies (ex: neutro vs ânion)
+    \item Quando otimizar no nível de teoria desejado seria muito caro
+\end{enumerate}
+
+\begin{resultado}
+\textbf{Estratégia comum (cálculo em dois níveis):}
+\begin{lstlisting}[style=gaussian]
+Otimizacao:   B3LYP/6-31G(d)        (barato, bom para geometrias)
+Single point: wB97XD/aug-cc-pVDZ     (mais caro, melhor para energias)
+\end{lstlisting}
+\end{resultado}
+
+\subsection{SP no neutro (Naftaleno, carga 0, multiplicidade 1)}
+
+Use a geometria otimizada da Seção 5. O input fica:
+
+\begin{gaussianbox}[Input: \texttt{naftaleno\_sp\_neutro.com}]
+\begin{lstlisting}[style=gaussian]
+%nproc=8
+%mem=4GB
+%chk=naftaleno_sp_neutro.chk
+#p wB97XD/aug-cc-pVDZ sp pop=full
+
+SP naftaleno neutro - wB97XD/aug-cc-pVDZ na geometria B3LYP/6-31G(d)
+
+0 1
+C     0.000000     0.707600     0.000100
+C     0.000000    -0.707600     0.000000
+C     1.225000     1.394400     0.000000
+C     1.225000    -1.394400     0.000100
+C    -1.225000     1.394300     0.000000
+C    -1.225000    -1.394300     0.000000
+C     2.432700     0.695900    -0.000100
+C     2.432700    -0.695800     0.000000
+C    -2.432700     0.695800     0.000000
+C    -2.432700    -0.695800    -0.000100
+H     1.248900     2.482100    -0.000100
+H     1.248900    -2.482200     0.000100
+H    -1.249000     2.482100     0.000100
+H    -1.248900    -2.482200    -0.000100
+H     3.373200     1.239100    -0.000100
+H     3.373300    -1.239000    -0.000100
+H    -3.373200     1.239000     0.000000
+H    -3.373300    -1.239000    -0.000100
+
+\end{lstlisting}
+\end{gaussianbox}
+
+%nao pulou linha no input
+
+\textbf{Notas:}
+\begin{itemize}
+    \item \texttt{wB97XD} = funcional $\omega$B97X-D (com correção de dispersão)
+    \item \texttt{aug-cc-pVDZ} = base com funções difusas (\texttt{aug} = augmented)
+    \item \texttt{sp} = single point (apenas energia, sem otimizar)
+    \item \texttt{pop=full} = imprime a análise populacional completa (orbitais, cargas)
+\end{itemize}
+
+\begin{dica}
+Na prática, você deve usar a \textbf{geometria otimizada} que obteve na Seção 5 (a geometria final do output). As coordenadas acima são a geometria inicial --- use-as apenas se ainda não rodou a otimização.
+\end{dica}
+
+\subsection{SP no ânion}
+
+Calculamos a energia do naftaleno com \textbf{um elétron a mais}. As diferenças:
+
+\begin{enumerate}
+    \item \textbf{Carga} muda de \texttt{0} para \texttt{-1}
+    \item \textbf{Multiplicidade} muda de \texttt{1} para \texttt{2} (um elétron desemparelhado)
+    \item Usamos a \textbf{mesma geometria} do neutro (para calcular a EA vertical)
+\end{enumerate}
+
+\begin{gaussianbox}[Input: \texttt{naftaleno\_sp\_anion.com}]
+\begin{lstlisting}[style=gaussian]
+%nproc=8
+%mem=8GB
+%chk=naftaleno_sp_anion.chk
+#p wB97XD/aug-cc-pVDZ sp pop=full
+
+SP naftaleno anion - wB97XD/aug-cc-pVDZ na geometria do neutro
+
+-1 2
+C     0.000000     0.707600     0.000100
+C     0.000000    -0.707600     0.000000
+C     1.225000     1.394400     0.000000
+C     1.225000    -1.394400     0.000100
+C    -1.225000     1.394300     0.000000
+C    -1.225000    -1.394300     0.000000
+C     2.432700     0.695900    -0.000100
+C     2.432700    -0.695800     0.000000
+C    -2.432700     0.695800     0.000000
+C    -2.432700    -0.695800    -0.000100
+H     1.248900     2.482100    -0.000100
+H     1.248900    -2.482200     0.000100
+H    -1.249000     2.482100     0.000100
+H    -1.248900    -2.482200    -0.000100
+H     3.373200     1.239100    -0.000100
+H     3.373300    -1.239000    -0.000100
+H    -3.373200     1.239000     0.000000
+H    -3.373300    -1.239000    -0.000100
+
+\end{lstlisting}
+\end{gaussianbox}
+
+% Não pulou linha
+
+\textbf{Diferenças em relação ao neutro:}
+\begin{itemize}
+    \item \texttt{-1 2} em vez de \texttt{0 1} (carga $-1$, dupleto)
+    \item \texttt{\%mem=8GB} em vez de 4GB --- ânions geralmente precisam de \textbf{mais memória}
+\end{itemize}
+
+\begin{atencao}
+\textbf{Por que funções difusas são essenciais para ânions?}
+
+Um ânion tem um elétron extra que está mais ``frouxamente'' ligado --- sua função de onda se estende mais longe no espaço. As funções difusas (\texttt{aug-} ou \texttt{+}) são funções com expoentes pequenos que descrevem essa ``cauda'' da função de onda.
+
+\begin{itemize}
+    \item \textbf{Sem funções difusas:} o cálculo pode dar energia do ânion ERRADA ou nem convergir
+    \item \textbf{Com funções difusas:} o elétron extra é descrito corretamente
+\end{itemize}
+\end{atencao}
+
+
+
+%==============================================================================
+\section{Afinidade eletrônica (EA)}
+%==============================================================================
+
+\begin{conceito}
+A \textbf{afinidade eletrônica (EA)} é a energia liberada quando uma molécula neutra captura um elétron:
+\begin{equation}
+    \text{M} + e^- \longrightarrow \text{M}^-
+\end{equation}
+
+\begin{itemize}
+    \item Se EA $> 0$: a molécula \textbf{ganha energia} ao capturar o elétron (o ânion é estável)
+    \item Se EA $< 0$: o ânion é \textbf{instável} (chamamos de \textbf{ânion transiente} ou \textbf{ressonância})
+\end{itemize}
+\end{conceito}
+
+\subsection{Tipos de EA}
+
+\subsubsection{EA Vertical (VEA)}
+
+Calcula-se a energia do ânion \textbf{na geometria do neutro} (sem relaxar). Corresponde ao processo de captura instantânea do elétron:
+\begin{equation}
+    \text{VEA} = E(\text{neutro, geom\_neutro}) - E(\text{ânion, geom\_neutro})
+\end{equation}
+
+\subsubsection{EA Adiabática (AEA)}
+
+Calcula-se a energia do ânion \textbf{na sua própria geometria otimizada}. Corresponde ao ânion já relaxado:
+\begin{equation}
+    \text{AEA} = E(\text{neutro, geom\_neutro}) - E(\text{ânion, geom\_ânion})
+\end{equation}
+
+\subsection{Como calcular na prática}
+
+\subsubsection{Passo 1: Rodar os cálculos da Seção 6}
+
+Você precisa de dois (ou três) cálculos single point:
+
+\begin{center}
+\begin{tabular}{llll}
+\toprule
+\textbf{Cálculo} & \textbf{Carga/Mult} & \textbf{Geometria} & \textbf{Para calcular} \\
+\midrule
+SP neutro & 0 1 & Otimizada do neutro & VEA e AEA \\
+SP ânion (vertical) & $-1$ 2 & Otimizada do neutro & VEA \\
+SP ânion (adiabática) & $-1$ 2 & Otimizada do ânion & AEA \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsubsection{Passo 2: Extrair as energias dos outputs}
+
+\begin{lstlisting}[style=bash]
+$ grep "SCF Done" naftaleno_sp_neutro.log
+ SCF Done:  E(RwB97XD) = -385.XXXXXX     A.U. after   NN cycles
+
+$ grep "SCF Done" naftaleno_sp_anion.log
+ SCF Done:  E(UwB97XD) = -385.YYYYYY     A.U. after   NN cycles
+\end{lstlisting}
+
+\begin{dica}
+\begin{itemize}
+    \item \texttt{R} (Restricted) = método restrito, para singletos (todos os elétrons emparelhados)
+    \item \texttt{U} (Unrestricted) = método não-restrito, para dupletos (elétrons desemparelhados)
+\end{itemize}
+O Gaussian escolhe automaticamente: neutro singleto usa R, ânion dupleto usa U.
+\end{dica}
+
+\subsubsection{Passo 3: Calcular a EA}
+
+\begin{resultado}
+\textbf{VEA} (Vertical Electron Affinity):
+\begin{equation}
+    \text{VEA} = E(\text{neutro}) - E(\text{ânion, geom\_neutro})
+\end{equation}
+
+\textbf{Conversão:} Multiplique o resultado (em Hartree) por \textbf{27.2114} para obter eV.
+\end{resultado}
+
+\subsubsection{Exemplo numérico}
+
+\begin{atencao}
+Os valores abaixo são \textbf{ilustrativos}. Substitua pelos seus resultados reais!
+\end{atencao}
+
+Suponha que os outputs deram:
+\begin{itemize}
+    \item $E(\text{neutro}) = -386.123456$ Hartree
+    \item $E(\text{ânion, vertical}) = -386.116456$ Hartree
+\end{itemize}
+
+\begin{align}
+    \text{VEA} &= -386.123456 - (-386.116456) \nonumber \\
+    &= -0.007000 \text{ Hartree} \nonumber \\
+    &= -0.007000 \times 27.2114 = -0.190 \text{ eV}
+\end{align}
+
+\vspace{1em}
+\textbf{[PREENCHER --- Ely: rodar os cálculos e colocar os valores reais aqui]}
+\vspace{1em}
+
+\subsection{Tabela de Conversão de Unidades}
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+\textbf{De} & \textbf{Para} & \textbf{Fator} \\
+\midrule
+Hartree & eV & $\times\; 27.2114$ \\
+Hartree & kcal/mol & $\times\; 627.509$ \\
+Hartree & kJ/mol & $\times\; 2625.50$ \\
+eV & cm$^{-1}$ & $\times\; 8065.54$ \\
+eV & kcal/mol & $\times\; 23.0605$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+%==============================================================================
+\section{Visualização de orbitais com chemcraft}
+%==============================================================================
+
+O \textbf{Chemcraft} é um software de visualização molecular que lê diretamente os arquivos de saída do Gaussian (\texttt{.log}, \texttt{.chk}, \texttt{.fchk}). É a ferramenta padrão para visualizar geometrias, orbitais moleculares e densidades de spin.
+
+\subsection{Passo 0: Converter o checkpoint}
+
+Antes de visualizar orbitais, converta o arquivo \texttt{.chk} (binário) para \texttt{.fchk} (texto formatado):
+
+\begin{lstlisting}[style=bash]
+$ formchk naftaleno_sp_neutro.chk naftaleno_sp_neutro.fchk
+\end{lstlisting}
+
+\begin{atencao}
+O comando \texttt{formchk} é parte do pacote Gaussian. Se não estiver no PATH, use o caminho completo (pergunte ao administrador do cluster). O \texttt{.chk} é dependente da arquitetura --- rode no mesmo computador onde o cálculo foi feito.
+\end{atencao}
+
+\subsection{Abrindo Arquivos no Chemcraft}
+
+\begin{enumerate}
+    \item \textbf{Abrir o \texttt{.fchk}} --- File $\to$ Open $\to$ selecione o \texttt{.fchk}
+    \begin{itemize}
+        \item Você verá a molécula renderizada em 3D
+        \item Rotacionar (arrastar), zoom (scroll), transladar (shift+arrastar)
+    \end{itemize}
+    \item \textbf{Abrir o \texttt{.log}} --- também funciona, mas para orbitais o \texttt{.fchk} é melhor
+\end{enumerate}
+
+\subsection{Visualizar geometria otimizada}
+
+\begin{itemize}
+    \item Abra o \texttt{.log} do cálculo de otimização
+    \item O Chemcraft mostra automaticamente a última geometria (otimizada)
+    \item Use Tools $\to$ Measure para medir distâncias e ângulos de ligação
+\end{itemize}
+
+\subsection{Visualizar orbitais moleculares (HOMO, LUMO)}
+
+No Chemcraft com o \texttt{.fchk} aberto:
+
+\begin{enumerate}
+    \item Vá em \textbf{Tools $\to$ Orbitals $\to$ Render molecular orbitals}
+    \item Selecione o orbital desejado pelo número:
+    \begin{itemize}
+        \item \textbf{HOMO} = último orbital ocupado (para naftaleno neutro: orbital \#34, pois $68 / 2 = 34$ orbitais duplamente ocupados)
+        \item \textbf{LUMO} = primeiro orbital desocupado (orbital \#35)
+        \item \textbf{SOMO} = orbital unicamente ocupado (para o ânion, orbital \#35 com 1 elétron)
+    \end{itemize}
+    \item Ajuste o \textbf{isovalue} (valor da isosuperfície) --- tipicamente 0.02--0.05
+    \item O orbital será renderizado com cores (azul/vermelho para fases $+$ e $-$)
+\end{enumerate}
+
+\begin{interpretacao}
+\textbf{Orbitais importantes para o naftaleno:}
+\begin{itemize}
+    \item \textbf{HOMO ($\pi$):} orbital $\pi$ delocalizado sobre os dois anéis
+    \item \textbf{LUMO ($\pi^*$):} orbital $\pi$ anti-ligante --- é onde o elétron extra vai no ânion
+    \item Visualize ambos! Eles são os mais relevantes para processos de captura eletrônica
+\end{itemize}
+\end{interpretacao}
+
+%==============================================================================
+\section{Rodando no cluster}
+%==============================================================================
+
+No cluster, você não roda o Gaussian diretamente. Em vez disso, você \textbf{submete um job} ao sistema de filas (gerenciador de recursos). Os dois sistemas mais comuns são \textbf{SLURM} e \textbf{PBS/Torque}.
+
+\subsection{Script de Submissão (SLURM)}
+
+Crie um arquivo chamado \texttt{submit\_g16.sh}:
+
+\begin{lstlisting}[style=bash]
+#!/bin/bash
+#SBATCH --job-name=naftaleno_opt
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=8GB
+#SBATCH --time=24:00:00
+#SBATCH --partition=normal        # [PREENCHER - nome da fila]
+#SBATCH --output=naftaleno_opt.out
+#SBATCH --error=naftaleno_opt.err
+
+# Carregar o modulo do Gaussian
+module load gaussian/16           # [PREENCHER - nome do modulo]
+
+# Diretorio temporario para scratch
+export GAUSS_SCRDIR=/tmp/$SLURM_JOB_ID
+mkdir -p $GAUSS_SCRDIR
+
+# Rodar o Gaussian
+g16 < naftaleno_opt.com > naftaleno_opt.log
+
+# Limpar scratch
+rm -rf $GAUSS_SCRDIR
+\end{lstlisting}
+
+\subsection{Script de submissão (PBS/Torque)}
+
+\begin{lstlisting}[style=bash]
+#!/bin/bash
+#PBS -N naftaleno_opt
+#PBS -l nodes=1:ppn=8
+#PBS -l mem=8gb
+#PBS -l walltime=24:00:00
+#PBS -q normal                    # [PREENCHER - nome da fila]
+#PBS -o naftaleno_opt.out
+#PBS -e naftaleno_opt.err
+
+cd $PBS_O_WORKDIR
+
+module load gaussian/16           # [PREENCHER - nome do modulo]
+
+export GAUSS_SCRDIR=/scratch/$PBS_JOBID
+mkdir -p $GAUSS_SCRDIR
+
+g16 < naftaleno_opt.com > naftaleno_opt.log
+
+rm -rf $GAUSS_SCRDIR
+\end{lstlisting}
+
+\subsection{Comandos essenciais}
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+\textbf{Ação} & \textbf{SLURM} & \textbf{PBS} \\
+\midrule
+Submeter job & \texttt{sbatch submit\_g16.sh} & \texttt{qsub submit\_g16.sh} \\
+Ver seus jobs & \texttt{squeue -u \$USER} & \texttt{qstat -u \$USER} \\
+Cancelar job & \texttt{scancel <JOB\_ID>} & \texttt{qdel <JOB\_ID>} \\
+Ver partições/nós & \texttt{sinfo} & \texttt{pbsnodes -a} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+%==============================================================================
+\section{Dicas e troubleshooting}
+%==============================================================================
+
+\subsection{SCF não converge}
+
+\textbf{Sintomas:} O output mostra muitos ciclos SCF sem convergir, terminando com erro.
+
+\textbf{Soluções (em ordem de tentativa):}
+
+\begin{enumerate}
+    \item \textbf{Aumentar o número máximo de ciclos SCF:}
+    \begin{lstlisting}[style=gaussian]
+#p B3LYP/6-31G(d) opt scf=maxcycle=200
+    \end{lstlisting}
+
+    \item \textbf{Usar algoritmo de convergência quadrático (QC):}
+    \begin{lstlisting}[style=gaussian]
+#p B3LYP/6-31G(d) opt scf=qc
+    \end{lstlisting}
+
+    \item \textbf{Usar XQC (tenta normal primeiro, depois QC se falhar):}
+    \begin{lstlisting}[style=gaussian]
+#p B3LYP/6-31G(d) opt scf=xqc
+    \end{lstlisting}
+    \textbf{Recomendado como primeira tentativa!}
+
+    \item \textbf{Misturar orbitais:}
+    \begin{lstlisting}[style=gaussian]
+#p B3LYP/6-31G(d) opt scf=qc guess=mix
+    \end{lstlisting}
+    Útil quando HOMO e LUMO são próximos em energia.
+\end{enumerate}
+
+\subsection{Frequências imaginárias}
+
+\textbf{Significado:} A geometria convergiu para um \textbf{ponto de sela} (estado de transição), não para um mínimo.
+
+\textbf{Soluções:}
+\begin{enumerate}
+    \item Deslocar a geometria na direção do modo imaginário e re-otimizar
+    \item Usar \texttt{opt=calcfc}
+    \item Desativar simetria: \texttt{nosymm}
+\end{enumerate}
+
+\subsection{Memória insuficiente}
+
+\textbf{Erro:} \texttt{galloc: could not allocate memory}
+
+\textbf{Soluções:}
+\begin{enumerate}
+    \item Aumentar \texttt{\%mem} no input
+    \item Aumentar a memória no script de submissão
+    \item Verificar se ambos são compatíveis
+\end{enumerate}
+
+
+
+%==============================================================================
+\section*{Apêndice: Resumo Rápido (\textit{Cheat Sheet})}
+%==============================================================================
+\addcontentsline{toc}{section}{Apêndice: Resumo Rápido (Cheat Sheet)}
+
+\subsection*{Keywords mais usadas}
+
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+\textbf{Keyword} & \textbf{Função} \\
+\midrule
+\texttt{opt} & Otimizar geometria \\
+\texttt{freq} & Calcular frequências vibracionais \\
+\texttt{sp} & Single point (só energia) \\
+\texttt{pop=full} & Análise populacional completa \\
+\texttt{scf=xqc} & SCF robusto \\
+\texttt{opt=calcfc} & Otimização com hessiana no 1$^\circ$ passo \\
+\texttt{nosymm} & Desativar simetria \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{Métodos e como escrever no Gaussian}
+
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+\textbf{Método} & \textbf{No Gaussian} \\
+\midrule
+B3LYP & \texttt{B3LYP} \\
+$\omega$B97X-D & \texttt{wB97XD} \\
+CAM-B3LYP & \texttt{CAM-B3LYP} \\
+M06-2X & \texttt{M062X} \\
+HF & \texttt{HF} \\
+MP2 & \texttt{MP2} \\
+CCSD(T) & \texttt{CCSD(T)} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{Carga e Multiplicidade --- Resumo}
+
+\begin{center}
+\begin{tabular}{llll}
+\toprule
+\textbf{Espécie} & \textbf{Carga} & \textbf{Mult} & \textbf{Notação} \\
+\midrule
+Neutro (par de $e^-$) & 0 & 1 & \texttt{0 1} \\
+Ânion (radical) & $-1$ & 2 & \texttt{-1 2} \\
+Cátion (radical) & $+1$ & 2 & \texttt{+1 2} \\
+Tripleto & 0 & 3 & \texttt{0 3} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{Conversão de Unidades}
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+\textbf{De} & \textbf{Para} & \textbf{Multiplicar por} \\
+\midrule
+Hartree & eV & 27.2114 \\
+Hartree & kcal/mol & 627.509 \\
+Hartree & kJ/mol & 2625.50 \\
+eV & cm$^{-1}$ & 8065.54 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{Checklist antes de rodar qualquer cálculo}
+
+\begin{enumerate}
+    \item[$\square$] O input termina com linha em branco?
+    \item[$\square$] Carga e multiplicidade estão corretos?
+    \item[$\square$] O número de átomos está correto?
+    \item[$\square$] \texttt{\%nproc} coincide com o pedido no script de submissão?
+    \item[$\square$] \texttt{\%mem} é menor ou igual à memória do script?
+    \item[$\square$] O método e a base estão escritos corretamente?
+    \item[$\square$] Para ânions: estou usando funções difusas?
+\end{enumerate}
+
+\subsection*{Comandos úteis no terminal}
+
+\begin{lstlisting}[style=bash]
+# Verificar se terminou com sucesso
+$ tail -1 naftaleno.log
+
+# Extrair energia final
+$ grep "SCF Done" naftaleno.log | tail -1
+
+# Verificar convergencia da otimizacao
+$ grep "Converged?" naftaleno.log | tail -4
+
+# Listar todas as frequencias
+$ grep "Frequencies" naftaleno.log
+
+# Converter checkpoint para formatted
+$ formchk naftaleno.chk naftaleno.fchk
+\end{lstlisting}
+
+\vspace{2em}
+
+\vspace{1em}
+\begin{center}
+\textbf{Última atualização:} 03/03/2026 --- Ely Miranda
+\end{center}
+
+\end{document}
