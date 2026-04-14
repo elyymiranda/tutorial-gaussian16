@@ -1,8 +1,19 @@
-# Tutorial de Gaussian16 
+# Tutoriais de Gaussian16
 
-Tutorial hands-on de Gaussian16 usando **naftaleno (C₁₀H₈)** como molécula-exemplo. 
+Série de tutoriais hands-on de Gaussian16 para o Filipe.
 
-## Conteúdo
+## Tutoriais disponíveis
+
+| # | Tutorial | Molécula | Tópico |
+|---|----------|----------|--------|
+| 1 | [`tutorial_gaussian16.pdf`](tutorial_gaussian16.pdf) | Naftaleno (C₁₀H₈) | Otimização, frequências, afinidade eletrônica, orbitais |
+| 2 | [`tutorial_limiar_dissociacao.pdf`](tutorial_limiar_dissociacao.pdf) | Nitrometano (CH₃NO₂) | Limiar de dissociação via DEA com G4(MP2) |
+
+---
+
+## Tutorial 1 — Gaussian16 básico (naftaleno)
+
+### Conteúdo
 
 | Seção | Tópico |
 |-------|--------|
@@ -23,16 +34,22 @@ Tutorial hands-on de Gaussian16 usando **naftaleno (C₁₀H₈)** como molécul
 ```
 .
 ├── README.md
-├── tutorial_gaussian16.tex      # Tutorial completo (LaTeX)
-├── tutorial_gaussian16.pdf      # Tutorial compilado (PDF)
+├── tutorial_gaussian16.tex           # Tutorial 1 (LaTeX)
+├── tutorial_gaussian16.pdf           # Tutorial 1 (PDF)
+├── tutorial_limiar_dissociacao.tex   # Tutorial 2 (LaTeX)
+├── tutorial_limiar_dissociacao.pdf   # Tutorial 2 (PDF)
 ├── inputs/
-│   ├── naftaleno.xyz            # Coordenadas XYZ do naftaleno
-│   ├── naftaleno_opt.com        # Otimização de geometria + frequências
-│   ├── naftaleno_sp_neutro.com  # Single point — neutro (0 1)
-│   └── naftaleno_sp_anion.com   # Single point — ânion (-1 2)
+│   ├── naftaleno.xyz                 # Coordenadas XYZ do naftaleno
+│   ├── naftaleno_opt.com             # Tut.1 — Otimização + freq
+│   ├── naftaleno_sp_neutro.com       # Tut.1 — SP neutro
+│   ├── naftaleno_sp_anion.com        # Tut.1 — SP ânion
+│   ├── ch3no2_g4mp2.com              # Tut.2 — G4(MP2) do nitrometano
+│   ├── ch3_radical_g4mp2.com         # Tut.2 — G4(MP2) do radical CH₃•
+│   └── no2_anion_g4mp2.com           # Tut.2 — G4(MP2) do ânion NO₂⁻
 └── scripts/
-    ├── submit_slurm.sh          # Script de submissão SLURM
-    └── submit_pbs.sh            # Script de submissão PBS/Torque
+    ├── submit_slurm.sh               # Submissão SLURM
+    ├── submit_pbs.sh                 # Submissão PBS/Torque
+    └── extract_g4mp2.sh              # Extrai E(0 K), H(298), G(298) dos .log
 ```
 
 ## Inputs prontos para uso
@@ -114,12 +131,70 @@ formchk naftaleno_sp_neutro.chk naftaleno_sp_neutro.fchk
 # HOMO = orbital #34, LUMO = orbital #35
 ```
 
-## Compilar o tutorial (LaTeX)
+## Compilar os tutoriais (LaTeX)
 
 ```bash
-pdflatex tutorial_gaussian16.tex
-pdflatex tutorial_gaussian16.tex  # segunda passada para o sumário
+pdflatex tutorial_gaussian16.tex           && pdflatex tutorial_gaussian16.tex
+pdflatex tutorial_limiar_dissociacao.tex   && pdflatex tutorial_limiar_dissociacao.tex
 ```
+
+---
+
+## Tutorial 2 — Limiar de dissociação (G4(MP2))
+
+### Conteúdo
+
+| Seção | Tópico |
+|-------|--------|
+| 1 | Visão geral — limiar termodinâmico e sua relação com DEA |
+| 2 | Base teórica — reação M + e⁻ → A• + B⁻ e conservação de carga/spin |
+| 3 | Pré-cálculo — definindo carga e multiplicidade dos produtos (seção central) |
+| 4 | O método G4(MP2) — o que é método composto, 7 etapas internas, limitações |
+| 5 | Montando os inputs — exemplos completos para M, A•, B⁻ |
+| 6 | Temperatura — keyword `Temperature=` e `ReadIsotopes` |
+| 7 | Extraindo energias — grep patterns, significado físico |
+| 8 | Calculando o limiar — fórmulas 0 K, 298 K, G, exemplo numérico |
+| 9 | Interpretação física — ΔE_th vs appearance energy experimental |
+| 10 | Outros canais do nitrometano — exercício |
+| 11 | Troubleshooting específico do G4(MP2) |
+| Apêndice | Cheat sheet — keywords, fórmulas, checklist |
+
+### Reação-exemplo
+
+```
+CH₃NO₂ + e⁻  →  CH₃•  +  NO₂⁻
+(0 1)          (0 2)   (-1 1)
+```
+
+Conservação: carga −1 ✓, multiplicidade 2 (dupleto) ✓.
+
+### Rodar os três cálculos G4(MP2)
+
+```bash
+g16 < inputs/ch3no2_g4mp2.com       > ch3no2_g4mp2.log
+g16 < inputs/ch3_radical_g4mp2.com  > ch3_radical_g4mp2.log
+g16 < inputs/no2_anion_g4mp2.com    > no2_anion_g4mp2.log
+```
+
+### Extrair energias (Hartree)
+
+```bash
+./scripts/extract_g4mp2.sh *_g4mp2.log
+```
+
+Ou manualmente:
+```bash
+grep -E "G4MP2\(0 K\)|G4MP2 Enthalpy|G4MP2 Free Energy" *_g4mp2.log
+```
+
+### Calcular o limiar
+
+```
+ΔE_th(0 K) = E(CH₃•) + E(NO₂⁻) − E(CH₃NO₂)   [Hartree]
+ΔE_th(eV)  = ΔE_th(Hartree) × 27.2114
+```
+
+Valor esperado para CH₃NO₂ → CH₃ + NO₂⁻: ~0,3–0,5 eV (ordem de grandeza, para sanity check).
 
 ## Referências rápidas
 

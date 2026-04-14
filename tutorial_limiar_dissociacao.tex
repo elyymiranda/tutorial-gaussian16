@@ -1,0 +1,981 @@
+\documentclass[a4paper,11pt]{article}
+
+% Pacotes essenciais
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{physics}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[margin=2.5cm,headheight=14pt]{geometry}
+\usepackage{tcolorbox}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{booktabs}
+
+% Configurações de caixas coloridas
+\tcbuselibrary{theorems,skins,breakable}
+
+% Caixa azul: Resultado principal
+\newtcolorbox{resultado}{
+    colback=blue!5!white,
+    colframe=blue!75!black,
+    fonttitle=\bfseries,
+    title=Resultado Principal,
+    breakable
+}
+
+% Caixa verde: Interpretação física
+\newtcolorbox{interpretacao}{
+    colback=green!5!white,
+    colframe=green!75!black,
+    fonttitle=\bfseries,
+    title=Interpretação Física,
+    breakable
+}
+
+% Caixa laranja: Atenção / Ponto importante
+\newtcolorbox{atencao}{
+    colback=orange!5!white,
+    colframe=orange!75!black,
+    fonttitle=\bfseries,
+    title=Atenção,
+    breakable
+}
+
+% Caixa amarela: Dica
+\newtcolorbox{dica}{
+    colback=yellow!5!white,
+    colframe=yellow!75!black,
+    fonttitle=\bfseries,
+    title=Dica,
+    breakable
+}
+
+% Caixa roxa: Conceito teórico
+\newtcolorbox{conceito}{
+    colback=purple!5!white,
+    colframe=purple!75!black,
+    fonttitle=\bfseries,
+    title=Conceito Fundamental,
+    breakable
+}
+
+% Caixa vermelha: Teorema/Postulado
+\newtcolorbox{teorema}{
+    colback=red!5!white,
+    colframe=red!75!black,
+    fonttitle=\bfseries,
+    title=Teorema,
+    breakable
+}
+
+% Caixa ciano: Contexto / Nota
+\newtcolorbox{contexto}{
+    colback=cyan!5!white,
+    colframe=cyan!75!black,
+    fonttitle=\bfseries,
+    title=Contexto,
+    breakable
+}
+
+% Caixa cinza: Input/Output do Gaussian
+\newtcolorbox{gaussianbox}[1][]{
+    colback=gray!5!white,
+    colframe=gray!75!black,
+    fonttitle=\bfseries,
+    title=#1,
+    breakable
+}
+
+% ============================================
+% CONFIGURAÇÕES PERSONALIZÁVEIS
+% ============================================
+
+\newcommand{\nomemateria}{Tutorial de Gaussian16}
+\newcommand{\nomeprofessor}{Dr. Ely Miranda}
+\newcommand{\emailprofessor}{elygiancoli@hotmail.com}
+\newcommand{\nomealuno}{Filipe}
+\newcommand{\dataaula}{Abril de 2026}
+\newcommand{\tituloaula}{Limiar de Dissociação com G4(MP2)}
+
+% ============================================
+
+% Configurar cabeçalho e rodapé
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{
+    \textbf{\nomemateria} \\
+}
+\fancyfoot[C]{\thepage}
+
+% Remover indentação de parágrafos
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+% Configuração do listings para inputs Gaussian
+\lstdefinestyle{gaussian}{
+    backgroundcolor=\color{gray!10},
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=single,
+    rulecolor=\color{gray!50},
+    numbers=none,
+    xleftmargin=1em,
+    framexleftmargin=0.5em,
+    showstringspaces=false,
+    showlines=true,
+    literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+             {ã}{{\~a}}1 {õ}{{\~o}}1 {ç}{{\c{c}}}1
+             {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+}
+
+\lstdefinestyle{bash}{
+    backgroundcolor=\color{black!5},
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=single,
+    rulecolor=\color{black!30},
+    numbers=none,
+    xleftmargin=1em,
+    framexleftmargin=0.5em,
+    showstringspaces=false,
+    language=bash,
+}
+
+% ============================================
+
+\title{\textbf{\tituloaula} \\ \nomemateria}
+\date{\dataaula}
+
+% ============================================
+% INÍCIO DO DOCUMENTO
+% ============================================
+
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+
+\tableofcontents
+
+%==============================================================================
+\section{Visão geral e objetivo}
+%==============================================================================
+
+Este é o \textbf{segundo tutorial} da nossa série. No tutorial anterior você aprendeu a montar inputs, rodar otimizações de geometria e calcular a afinidade eletrônica (EA) do naftaleno. Aqui vamos dar o próximo passo e calcular algo que tem \textbf{conexão direta com o seu experimento}: o \textbf{limiar termodinâmico de dissociação} de um canal de \textbf{attachment eletrônico dissociativo (DEA)}.
+
+A reação que nos interessa tem a forma genérica:
+\begin{equation}
+    \mathrm{M} + e^- \;\longrightarrow\; \mathrm{A}^\bullet + \mathrm{B}^-
+\end{equation}
+onde M é a molécula-alvo neutra (tipicamente singleto), A$^\bullet$ é um radical neutro e B$^-$ é um ânion (em geral de camada fechada, mas veremos exceções importantes).
+
+\begin{conceito}
+O \textbf{limiar termodinâmico} $\Delta E_\mathrm{th}$ é a energia mínima que o elétron incidente precisa ter para que o canal de fragmentação seja \textbf{acessível em energia}:
+\begin{equation}
+    \boxed{\;\Delta E_\mathrm{th} = E(\mathrm{A}^\bullet) + E(\mathrm{B}^-) - E(\mathrm{M})\;}
+\end{equation}
+adotando o elétron incidente em repouso no infinito como zero de energia.
+
+\begin{itemize}
+    \item Se $\Delta E_\mathrm{th} > 0$: o canal é \textbf{endotérmico}. O elétron precisa trazer pelo menos essa energia cinética para abrir o canal.
+    \item Se $\Delta E_\mathrm{th} < 0$: o canal é \textbf{exotérmico}. Já abre em energia zero do elétron --- pode aparecer como ressonância de Feshbach ou estado virtual.
+\end{itemize}
+\end{conceito}
+
+Esse $\Delta E_\mathrm{th}$ teórico é uma referência fundamental para interpretar as \textbf{appearance energies} (AE) que você mede no experimento.
+
+\textbf{Molécula-exemplo:} vamos usar o \textbf{nitrometano}, CH$_3$NO$_2$, e o canal clássico de DEA:
+\begin{equation}
+    \mathrm{CH_3NO_2} + e^- \;\longrightarrow\; \mathrm{CH_3}^\bullet + \mathrm{NO_2}^-
+\end{equation}
+que é um sistema bem caracterizado na literatura experimental e teórica.
+
+\textbf{Metodologia:} usaremos o método composto \textbf{G4(MP2)}, disponível no Gaussian16 como uma única palavra-chave (\texttt{\#P G4MP2}). Ele combina automaticamente várias etapas (otimização, frequências, single points em alto nível, correção empírica) para entregar energias de precisão quase-química ($\sim$1 kcal/mol $\approx$ 0.04 eV em termoquímica) com custo razoável.
+
+%==============================================================================
+\section{Base teórica: DEA e conservação}
+%==============================================================================
+
+\subsection{Limiar a 0 K, 298 K e energia livre}
+
+Há três versões úteis do limiar:
+
+\begin{resultado}
+\textbf{Limiar a 0 K} (``appearance energy'' estrita):
+\begin{equation}
+    \Delta E_\mathrm{th}(0\,\mathrm{K}) = E_0(\mathrm{A}^\bullet) + E_0(\mathrm{B}^-) - E_0(\mathrm{M})
+\end{equation}
+onde $E_0 = E_\mathrm{elec} + \mathrm{ZPE}$.
+
+\textbf{Limiar a 298 K} (mais próximo de feixe térmico):
+\begin{equation}
+    \Delta H_\mathrm{th}(298) = H(\mathrm{A}^\bullet) + H(\mathrm{B}^-) - H(\mathrm{M})
+\end{equation}
+
+\textbf{Limiar em energia livre} (fase condensada, raramente usado em DEA de gás):
+\begin{equation}
+    \Delta G_\mathrm{th}(298) = G(\mathrm{A}^\bullet) + G(\mathrm{B}^-) - G(\mathrm{M})
+\end{equation}
+\end{resultado}
+
+Para DEA em gás, o que mais se compara com experimento é $\Delta E_\mathrm{th}(0\,\mathrm{K})$ ou $\Delta H_\mathrm{th}(298)$, dependendo da temperatura do seu gás-alvo.
+
+\subsection{Conservação é o que dá a multiplicidade}
+
+Aqui começa a parte que vai aparecer em \textit{todo} cálculo de DEA. Em cada canal você tem que garantir duas leis de conservação, e vamos trabalhar o tempo todo com \textbf{multiplicidade} $\mathcal{M} = 2S + 1$ (a quantidade que você de fato escreve no input do Gaussian), e não com o $S$ puro.
+
+\begin{teorema}
+\textbf{Conservação em canais de DEA:}
+\begin{itemize}
+    \item \textbf{Carga:} $Q_\mathrm{M} + Q_{e^-} = Q_\mathrm{A^\bullet} + Q_\mathrm{B^-}$ $\Rightarrow$ \textbf{soma das cargas dos produtos} $= -1$ (pois M é neutra e o elétron traz $-1$).
+    \item \textbf{Multiplicidade total:} a multiplicidade dos reagentes tem que ser igual à multiplicidade total acessível nos produtos. Para M singleto ($\mathcal{M}_\mathrm{M}=1$) capturando um elétron (que \textit{sempre} contribui $\mathcal{M}_{e^-}=2$), o canal de entrada tem $\mathcal{M}_\mathrm{reag}=2$ (\textbf{dupleto}).
+\end{itemize}
+\end{teorema}
+
+\begin{conceito}
+\textbf{Regra prática para combinar multiplicidades (sem passar pelo $S$):}
+
+Quando você acopla duas espécies com multiplicidades $\mathcal{M}_1$ e $\mathcal{M}_2$, os valores \textit{possíveis} da multiplicidade total são:
+\begin{equation}
+    \mathcal{M}_\mathrm{tot} \in \{\;\mathcal{M}_1 + \mathcal{M}_2 - 1,\;\; \mathcal{M}_1 + \mathcal{M}_2 - 3,\;\; \ldots,\;\; |\mathcal{M}_1 - \mathcal{M}_2| + 1\;\}
+\end{equation}
+(descendo de 2 em 2 até o mínimo).
+
+\textbf{Casos úteis em DEA:}
+\begin{center}
+\small
+\begin{tabular}{lcl}
+\toprule
+\textbf{Acoplamento} & $\mathcal{M}_1 \otimes \mathcal{M}_2$ & \textbf{Multiplicidades totais possíveis} \\
+\midrule
+singleto $\otimes$ dupleto  & $1 \otimes 2$ & $\{2\}$ --- só dupleto \\
+dupleto $\otimes$ singleto  & $2 \otimes 1$ & $\{2\}$ --- só dupleto \\
+dupleto $\otimes$ dupleto   & $2 \otimes 2$ & $\{1, 3\}$ --- singleto \textit{ou} tripleto \\
+dupleto $\otimes$ tripleto  & $2 \otimes 3$ & $\{2, 4\}$ --- dupleto \textit{ou} quarteto \\
+tripleto $\otimes$ tripleto & $3 \otimes 3$ & $\{1, 3, 5\}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Leitura:} se a multiplicidade dos reagentes é 2 (dupleto), e os produtos acoplam por exemplo dupleto $\otimes$ tripleto, então o canal é permitido \textit{apenas} via a componente dupleto do acoplamento --- a componente quarteto seria proibida por conservação de spin.
+\end{conceito}
+
+\begin{atencao}
+\textbf{A fonte \#1 de erro em cálculos de DEA é escolher multiplicidade errada nos fragmentos.} Se você rodar CH$_3$ como singleto (\texttt{0 1}) em vez de dupleto (\texttt{0 2}), o Gaussian vai calcular algo que existe (um singleto forçado com dois elétrons no mesmo orbital ou emparelhamento forçado), mas não é o estado fundamental do radical metila. Resultado: limiar completamente errado, sem aviso nenhum do programa.
+\end{atencao}
+
+%==============================================================================
+\section{Pré-cálculo: definindo carga e multiplicidade dos produtos}
+%==============================================================================
+
+Esta é \textbf{a seção mais importante do tutorial}. Antes de abrir qualquer editor de texto, antes de escrever uma linha de input, \textbf{pegue papel e caneta} e faça a análise de conservação do canal.
+
+\begin{atencao}
+\textbf{REGRA DE OURO --- passo obrigatório:}
+
+Antes de rodar qualquer cálculo de DEA, para \textbf{cada canal}:
+\begin{enumerate}
+    \item Identifique cada fragmento e conte os elétrons desemparelhados. A multiplicidade que você vai informar ao Gaussian é $\boxed{\mathcal{M} = 2S + 1}$, onde $S$ é o spin total do estado eletrônico que você quer descrever. Para o \textbf{limiar termodinâmico} (foco deste tutorial), use $S$ do \textbf{estado fundamental do fragmento isolado}. A regra $2S+1$ vale igualmente para estados excitados ou metaestáveis caso você precise deles em outro contexto (ex.: limiar para um canal com um dos fragmentos eletronicamente excitado).
+    \item Some as cargas dos produtos. \textbf{Deve dar $-1$.}
+    \item Acople as multiplicidades dos produtos (tabela da subseção anterior). \textbf{O conjunto de multiplicidades totais possíveis deve conter o dupleto (2).}
+    \item Escreva a linha \texttt{carga mult} de cada fragmento e confira.
+\end{enumerate}
+
+Se algum passo der errado, o canal não existe do jeito que você escreveu ou você atribuiu multiplicidade errada a algum fragmento. \textbf{Nunca} pule esta verificação.
+\end{atencao}
+
+\subsection{Canais possíveis do nitrometano}
+
+O nitrometano tem vários canais de DEA conhecidos. Vamos analisar quatro:
+
+\begin{center}
+\small
+\begin{tabular}{lllll}
+\toprule
+\textbf{\#} & \textbf{Canal} & \textbf{Carga} & \textbf{$\mathcal{M}_1 \otimes \mathcal{M}_2$} & \textbf{$\mathcal{M}_\mathrm{tot}$ possíveis} \\
+\midrule
+1 & CH$_3^\bullet$ + NO$_2^-$     & $0 + (-1) = -1$ \checkmark & $2 \otimes 1$ & $\{2\}$ --- dupleto \checkmark \\
+2 & H$^\bullet$ + CH$_2$NO$_2^-$  & $0 + (-1) = -1$ \checkmark & $2 \otimes 1$ & $\{2\}$ --- dupleto \checkmark \\
+3 & CH$_3$O$^-$ + NO$^\bullet$    & $(-1) + 0 = -1$ \checkmark & $1 \otimes 2$ & $\{2\}$ --- dupleto \checkmark \\
+4 & CH$_3$O$^\bullet$ + NO$^-$    & $0 + (-1) = -1$ \checkmark & $2 \otimes 3$ & $\{2, 4\}$ --- dupleto \textit{ou} quarteto \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Nos canais 1--3 só existe uma multiplicidade total possível, e ela já é o dupleto exigido pela conservação. No canal 4 há duas possibilidades (dupleto ou quarteto) e só a componente dupleto corresponde ao canal aberto pela DEA.
+
+\subsubsection{Canal 1 --- CH$_3^\bullet$ + NO$_2^-$ (nosso exemplo principal)}
+
+\begin{itemize}
+    \item \textbf{CH$_3^\bullet$} (radical metila): 9 elétrons, um desemparelhado no orbital $p_z$ do carbono. Estado fundamental: $^2\!A_2''$ em $D_{3h}$ planar. \textbf{Carga 0, multiplicidade 2 $\Rightarrow$ \texttt{0 2}}.
+    \item \textbf{NO$_2^-$} (nitrito): 24 elétrons, todos emparelhados. Geometria $C_{2v}$ angular ($\sim 117^\circ$). Estado fundamental: $^1\!A_1$. \textbf{Carga $-1$, multiplicidade 1 $\Rightarrow$ \texttt{-1 1}}.
+    \item \textbf{Soma:} carga $0 + (-1) = -1$ \checkmark; $2 \otimes 1 = \{2\}$ (dupleto) \checkmark.
+\end{itemize}
+
+\subsubsection{Canal 2 --- H$^\bullet$ + CH$_2$NO$_2^-$ (nitrometanida)}
+
+\begin{itemize}
+    \item \textbf{H$^\bullet$}: 1 elétron, multiplicidade 2. \textbf{\texttt{0 2}}.
+    \item \textbf{CH$_2$NO$_2^-$} (ânion nitrometanida): o H saiu deixando um par; o ânion é de camada fechada, estabilizado por ressonância C=N--O$^-$, multiplicidade 1. \textbf{\texttt{-1 1}}.
+    \item $2 \otimes 1 = \{2\}$: dupleto total \checkmark.
+\end{itemize}
+
+\subsubsection{Canal 3 --- CH$_3$O$^-$ + NO$^\bullet$}
+
+\begin{itemize}
+    \item \textbf{CH$_3$O$^-$} (metóxido): camada fechada, multiplicidade 1. \textbf{\texttt{-1 1}}.
+    \item \textbf{NO$^\bullet$}: 15 elétrons, um desemparelhado em $\pi^*$, multiplicidade 2 (estado fundamental $^2\Pi$). \textbf{\texttt{0 2}}.
+    \item $1 \otimes 2 = \{2\}$: dupleto total \checkmark.
+\end{itemize}
+
+\subsubsection{Canal 4 --- CH$_3$O$^\bullet$ + NO$^-$ (o caso tricky)}
+
+\begin{itemize}
+    \item \textbf{CH$_3$O$^\bullet$} (metoxi radical): 1 desemparelhado, multiplicidade 2. \textbf{\texttt{0 2}}.
+    \item \textbf{NO$^-$}: 16 elétrons. \textbf{Estado fundamental é tripleto!} Configuração $(\ldots)(\pi^*)^2$, dois elétrons desemparelhados em orbitais $\pi^*$ degenerados, termo $^3\Sigma^-$, multiplicidade 3. \textbf{\texttt{-1 3}}.
+    \item $2 \otimes 3 = \{2, 4\}$: os produtos podem acoplar como \textbf{dupleto} ou \textbf{quarteto}. Só o dupleto é permitido por conservação; o quarteto seria proibido a partir do canal de entrada $1 \otimes 2 = 2$.
+\end{itemize}
+
+\begin{interpretacao}
+\textbf{Por que o canal 4 é didaticamente interessante:}
+
+Quando você soma energias de produtos para calcular o limiar, tem que usar \textbf{cada fragmento em seu estado fundamental isolado} --- e portanto a multiplicidade daquele fragmento. Para o NO$^-$ isolado o fundamental é tripleto ($^3\Sigma^-$): rode \texttt{-1 3}. Para o CH$_3$O$^\bullet$, dupleto: \texttt{0 2}. O \textit{canal acessível} na reação é a componente dupleto do acoplamento $2 \otimes 3$, mas energeticamente o limiar é a soma das energias assintóticas --- cada fragmento em seu próprio fundamental. O acoplamento de spin entra na seção de choque, não na energia assintótica.
+
+Moral: \textbf{sempre rode cada fragmento na multiplicidade do estado fundamental daquele fragmento isolado}. A ``compatibilidade de spin'' do canal é uma pergunta sobre se a ressonância M$^{-*}$ consegue acoplar aos produtos, não sobre a energia assintótica.
+
+\textbf{Caveat dinâmico:} embora o limiar termodinâmico fique bem definido assim, o canal pode não ser \textit{dinamicamente acessível} se a ressonância $\mathrm{M}^{-*}$ não tiver acoplamento eficiente à componente dupleto do produto (em particular, transições spin-proibidas na aproximação Born--Oppenheimer). Nesse caso, o cálculo prevê corretamente o limiar, mas a seção de choque experimental pode ser muito pequena ou ausente --- isso é um \textit{diagnóstico}, não uma falha do método.
+
+\textbf{Nota técnica sobre NO$^-$:} NO$^-$ é um ânion \textit{fracamente ligado} (EA(NO) $\approx 0.026$ eV). Para tratar quantitativamente o canal 4, teste uma base com difusas mais estendidas (por exemplo aug-cc-pVTZ(+)) para confirmar que a descrição do G4(MP2) é adequada --- veja a subseção sobre limitações de base da Seção 4.
+\end{interpretacao}
+
+\begin{dica}
+Outros fragmentos ``traiçoeiros'' que aparecem em DEA e que merecem atenção especial (multiplicidade \textit{do fundamental isolado}):
+\begin{itemize}
+    \item \textbf{O$_2$}: $\mathcal{M}=3$, tripleto $^3\Sigma_g^-$. Nunca \texttt{0 1}!
+    \item \textbf{O$_2^-$}: $\mathcal{M}=2$, dupleto. \texttt{-1 2}.
+    \item \textbf{OH$^\bullet$}: $\mathcal{M}=2$, dupleto. \texttt{0 2}.
+    \item \textbf{CN$^\bullet$}: $\mathcal{M}=2$, dupleto ($^2\Sigma^+$). \texttt{0 2}.
+    \item \textbf{CN$^-$}: $\mathcal{M}=1$, singleto de camada fechada. \texttt{-1 1}.
+    \item \textbf{NH}: $\mathcal{M}=3$, tripleto ($^3\Sigma^-$) no fundamental; singleto $^1\Delta$ fica $\sim 1.6$ eV acima.
+    \item \textbf{CH$_2$} (carbeno metileno): $\mathcal{M}=3$, tripleto $^3B_1$ no fundamental! Singleto está $\sim 9$ kcal/mol acima.
+\end{itemize}
+\end{dica}
+
+%==============================================================================
+\section{O método G4(MP2)}
+%==============================================================================
+
+\subsection{O que é um método composto?}
+
+\begin{conceito}
+Um \textbf{método composto} combina resultados de \textit{vários} cálculos de estrutura eletrônica, cada um projetado para capturar uma parte específica da energia total (geometria, correlação, extrapolação de base, correções relativísticas, ZPE) a um custo gerenciável. A soma reproduz, com boa aproximação, o resultado de um cálculo ``CCSD(T)/CBS + correções'' que seria proibitivamente caro.
+
+Os métodos compostos da família Gaussian-$n$ (G2, G3, G4, G4(MP2)) e os CBS-$n$ (CBS-QB3, CBS-APNO) foram desenvolvidos justamente para dar \textbf{precisão química} ($\sim 1$ kcal/mol) em termoquímica com custo viável.
+\end{conceito}
+
+\textbf{G4(MP2)} foi publicado por Curtiss, Redfern e Raghavachari em 2007 (\textit{J. Chem. Phys.} \textbf{127}, 124105). É uma versão mais barata do G4 original, usando MP2 em vez de MP4 em algumas etapas, e mantém precisão média $\sim 1$ kcal/mol para o conjunto de testes G3/05.
+
+\subsection{O que o Gaussian faz por dentro quando você escreve \texttt{\#P G4MP2}}
+
+\begin{resultado}
+Um único input com \texttt{\#P G4MP2} dispara \textbf{toda} esta sequência automaticamente:
+\begin{enumerate}
+    \item Otimização de geometria em \textbf{B3LYP/GTBas3} (base equivalente a 6-31G(2df,p)).
+    \item Cálculo de frequências harmônicas no mesmo nível $\Rightarrow$ ZPE e correções térmicas.
+    \item Single point \textbf{CCSD(T)/6-31G(d)} na geometria otimizada.
+    \item Single point \textbf{MP2/6-31G(d)}.
+    \item Single point \textbf{MP2/G3MP2LargeXP} (base grande, já com difusas e polarização).
+    \item Aplicação da \textbf{correção de alto nível (HLC)}, um termo empírico que depende do número de pares de elétrons de valência e do número de elétrons desemparelhados.
+    \item Combina tudo em:
+    \begin{itemize}
+        \item $E(\text{G4MP2, 0 K})$ = energia eletrônica composta + ZPE
+        \item $H(\text{G4MP2, 298 K})$ = inclui correção térmica entálpica
+        \item $G(\text{G4MP2, 298 K})$ = inclui entropia
+    \end{itemize}
+\end{enumerate}
+
+Você \textbf{não} precisa rodar nenhuma dessas etapas separadamente. O G16 escreve tudo num único job.
+\end{resultado}
+
+\subsection{Quando usar (e quando NÃO usar)}
+
+\begin{dica}
+\textbf{G4(MP2) é uma boa escolha para:}
+\begin{itemize}
+    \item Moléculas orgânicas e inorgânicas pequenas a médias (até $\sim 20$ átomos pesados).
+    \item Energias de ligação, entalpias de reação, limiares de dissociação.
+    \item Ânions de valência (a base interna G3MP2LargeXP já tem difusas).
+    \item Radicais de camada aberta (conquanto o MP2 seja razoável para o sistema).
+\end{itemize}
+\end{dica}
+
+\begin{atencao}
+\textbf{G4(MP2) NÃO é apropriado para:}
+\begin{itemize}
+    \item Sistemas com \textbf{forte caráter multirreferencial}: diradicais singletos, estados excitados próximos do fundamental, ligações em dissociação parcial.
+    \item \textbf{Metais de transição}.
+    \item Moléculas grandes (custo do CCSD(T)/6-31G(d) escala como $N^7$).
+    \item Ânions \textbf{dipolarmente ligados} (\textit{dipole-bound}) ou \textbf{muito fracamente ligados}: a G3MP2LargeXP não tem funções difusas suficientemente difusas para capturar uma cauda que se estende por 10--20 \AA.
+    \item Qualquer sistema onde o MP2 já se sabe que falha (ex: $\pi$-stacking entre aromáticos grandes).
+\end{itemize}
+\end{atencao}
+
+\subsection{Precisão esperada}
+
+\begin{contexto}
+Para o conjunto de benchmark G3/05 (termoquímica padrão), o erro absoluto médio do G4(MP2) é de $\sim 1.0$ kcal/mol $\approx 0.043$ eV. Isso significa que, quando você calcular um limiar de DEA, uma barra de erro razoável é \textbf{$\pm 0.05$ eV}, possivelmente um pouco maior ($\pm 0.1$ eV) se envolve ânions ou radicais difíceis.
+
+Isso é comparável à resolução típica de um experimento de DEA em feixe (resolução em energia do elétron $\sim 50$--$200$ meV), o que torna G4(MP2) uma ferramenta diretamente utilizável para comparação com seus dados.
+\end{contexto}
+
+\subsection{Limitações de base para ânions e o que fazer}
+
+A G3MP2LargeXP já contém funções difusas em átomos pesados (s, p, d), o que é suficiente para \textbf{ânions de valência} como NO$_2^-$, CH$_3$O$^-$, CN$^-$, Cl$^-$, etc.
+
+Porém, para \textbf{ânions muito fracamente ligados} (EA $< 0.1$ eV) ou \textbf{dipole-bound}, o elétron extra pode ter extensão radial de 10--20 \AA, e nem a G3MP2LargeXP capta isso. Nesses casos:
+\begin{itemize}
+    \item Desconfie do resultado do G4(MP2).
+    \item Faça um teste adicional com um single point em aug-cc-pVTZ + difusas extras (\texttt{aug-cc-pVTZ(+)}) no estado relaxado e compare.
+\end{itemize}
+
+%==============================================================================
+\section{Montando os inputs}
+%==============================================================================
+
+\subsection{Geometria inicial: NÃO precisa estar otimizada}
+
+\begin{dica}
+\textbf{Você NÃO precisa rodar uma otimização prévia antes do G4(MP2).} A primeira etapa do G4(MP2) \textit{é} uma otimização de geometria em B3LYP/GTBas3. Basta fornecer uma geometria \textbf{inicial razoável} (vinda de PubChem, Avogadro, GaussView ou mesmo um palpite químico) e o método cuida do resto.
+
+O G4(MP2) também calcula as frequências automaticamente --- portanto, não precisa pedir \texttt{opt} nem \texttt{freq}. \textbf{Nem deve}: pedir \texttt{opt} ou \texttt{freq} junto com G4MP2 pode causar conflitos.
+\end{dica}
+
+\subsection{Input 1 --- nitrometano CH$_3$NO$_2$ (M, neutro, singleto)}
+
+\begin{gaussianbox}[Input: \texttt{ch3no2\_g4mp2.com}]
+\begin{lstlisting}[style=gaussian]
+%nproc=8
+%mem=8GB
+%chk=ch3no2_g4mp2.chk
+#P G4MP2
+
+G4(MP2) do nitrometano neutro - alvo da DEA
+
+0 1
+C   0.000000   -0.686000   0.000000
+N   0.000000    0.806000   0.000000
+O   1.097000    1.378000   0.000000
+O  -1.097000    1.378000   0.000000
+H   1.027000   -1.033000   0.000000
+H  -0.513000   -1.033000   0.890000
+H  -0.513000   -1.033000  -0.890000
+
+\end{lstlisting}
+\end{gaussianbox}
+
+\textbf{Checagem rápida:} 7 átomos (1 C + 1 N + 2 O + 3 H), carga 0, singleto. Elétrons: $6 + 7 + 2\times 8 + 3 = 32$ (par) $\Rightarrow$ compatível com singleto.
+
+\subsection{Input 2 --- CH$_3^\bullet$ (radical metila, dupleto)}
+
+\begin{gaussianbox}[Input: \texttt{ch3\_g4mp2.com}]
+\begin{lstlisting}[style=gaussian]
+%nproc=8
+%mem=8GB
+%chk=ch3_g4mp2.chk
+#P G4MP2
+
+G4(MP2) do radical metila - produto neutro da DEA
+
+0 2
+C   0.000000   0.000000   0.000000
+H   1.078000   0.000000   0.000000
+H  -0.539000   0.934000   0.000000
+H  -0.539000  -0.934000   0.000000
+
+\end{lstlisting}
+\end{gaussianbox}
+
+\textbf{Checagem:} 4 átomos, carga 0, multiplicidade 2. Elétrons: $6 + 3 = 9$ (ímpar) $\Rightarrow$ compatível com dupleto.
+
+\subsection{Input 3 --- NO$_2^-$ (ânion nitrito, singleto)}
+
+\begin{gaussianbox}[Input: \texttt{no2anion\_g4mp2.com}]
+\begin{lstlisting}[style=gaussian]
+%nproc=8
+%mem=8GB
+%chk=no2anion_g4mp2.chk
+#P G4MP2
+
+G4(MP2) do anion nitrito - produto anionico da DEA
+
+-1 1
+N   0.000000   0.000000   0.366000
+O   1.063000   0.000000  -0.160000
+O  -1.063000   0.000000  -0.160000
+
+\end{lstlisting}
+\end{gaussianbox}
+
+\textbf{Checagem:} 3 átomos, carga $-1$, multiplicidade 1. Elétrons: $7 + 2\times 8 + 1$ (extra pela carga) $= 24$ (par) $\Rightarrow$ compatível com singleto.
+
+\begin{atencao}
+Todos os três inputs devem terminar com \textbf{linha em branco}. Relembrando do tutorial anterior: sem isso, o Gaussian dá erro.
+\end{atencao}
+
+\subsection{Recursos computacionais esperados}
+
+\begin{dica}
+Para o nitrometano (7 átomos) e seus fragmentos, cada cálculo G4(MP2) deve rodar em \textbf{minutos a $\sim$1 hora} em 8 cores, dependendo do cluster. Monte com folga \texttt{mem=8GB} e \texttt{walltime} de 4 horas no script de submissão; os fragmentos menores vão terminar muito antes.
+\end{dica}
+
+%==============================================================================
+\section{Temperatura --- e como alterá-la}
+%==============================================================================
+
+Por padrão, o G4(MP2) reporta termoquímica a \textbf{298.15 K} e 1 atm. Se o seu experimento de DEA foi feito numa temperatura diferente (ex: feixe supersônico frio a $\sim 10$--$50$ K, ou uma célula aquecida), você pode querer recalcular as contribuições térmicas à temperatura experimental.
+
+\subsection{Método 1 --- keyword \texttt{Temperature}}
+
+Adicione \texttt{Temperature=X} à linha de rota, onde X é a temperatura em Kelvin:
+
+\begin{lstlisting}[style=gaussian]
+#P G4MP2 Temperature=200.0
+\end{lstlisting}
+
+Isso faz o G4(MP2) reportar $H(200\,\mathrm{K})$ e $G(200\,\mathrm{K})$. O $E(0\,\mathrm{K})$ não muda (é zero de temperatura; só inclui ZPE).
+
+\subsection{Método 2 --- \texttt{ReadIsotopes} (para mudar temperatura e/ou isótopos)}
+
+Quando quiser controle fino (temperatura, pressão, isótopos customizados), use \texttt{ReadIsotopes}:
+
+\begin{gaussianbox}[Exemplo: nitrometano a 200 K]
+\begin{lstlisting}[style=gaussian]
+%nproc=8
+%mem=8GB
+%chk=ch3no2_g4mp2_200K.chk
+#P G4MP2 ReadIsotopes
+
+G4(MP2) do nitrometano a 200 K
+
+0 1
+C   0.000000   -0.686000   0.000000
+N   0.000000    0.806000   0.000000
+O   1.097000    1.378000   0.000000
+O  -1.097000    1.378000   0.000000
+H   1.027000   -1.033000   0.000000
+H  -0.513000   -1.033000   0.890000
+H  -0.513000   -1.033000  -0.890000
+
+200.0  1.0  1.0
+12
+14
+16
+16
+1
+1
+1
+
+\end{lstlisting}
+\end{gaussianbox}
+
+A primeira linha do bloco final traz: \texttt{temperatura(K) \; pressao(atm) \; fator\_escala}. Depois, um isótopo por linha \textbf{na mesma ordem dos átomos}. Use as massas inteiras do isótopo mais comum se não quiser mudar isótopo.
+
+%==============================================================================
+\section{Extraindo as energias do output}
+%==============================================================================
+
+\subsection{O bloco final do output G4(MP2)}
+
+Na parte final do \texttt{.log}, o G4(MP2) imprime um bloco padronizado como este:
+
+\begin{gaussianbox}[Trecho típico do output G4(MP2)]
+\begin{lstlisting}[style=gaussian]
+ Temperature=              298.150000 Pressure=      1.000000
+ E(ZPE)=                     0.XXXXXX E(Thermal)=            0.XXXXXX
+ E(QCI)=                  -XXX.XXXXXX E(Empiric)=           -0.XXXXXX
+ DE(Plus)=                  -0.XXXXXX DE(2DF)=              -0.XXXXXX
+ E(Delta-G4)=               -0.XXXXXX DE(G4-MP2)=            0.XXXXXX
+ E(G4(MP2))=              -XXX.XXXXXX
+ G4MP2(0 K)=              -XXX.XXXXXX G4MP2 Energy=        -XXX.XXXXXX
+ G4MP2 Enthalpy=          -XXX.XXXXXX G4MP2 Free Energy=   -XXX.XXXXXX
+\end{lstlisting}
+\end{gaussianbox}
+
+\subsection{O que cada linha significa}
+
+\begin{center}
+\small
+\begin{tabular}{p{3.8cm}p{10.5cm}}
+\toprule
+\textbf{Linha} & \textbf{Significado físico} \\
+\midrule
+\texttt{E(ZPE)} & Energia de ponto zero (soma das $\hbar\omega_i/2$) \\
+\texttt{E(Thermal)} & Correção térmica (vib.\ + rot.\ + transl.) \\
+\texttt{E(QCI)} & Contribuição do CCSD(T)/6-31G(d) (``QCI'' é histórico) \\
+\texttt{E(Empiric)} & Correção de alto nível (HLC) empírica \\
+\texttt{DE(Plus)}, \texttt{DE(2DF)}, \texttt{DE(G4-MP2)} & Correções de base MP2 \\
+\texttt{E(G4(MP2))} & Energia eletrônica composta (sem ZPE) \\
+\texttt{G4MP2(0 K)} & $E_\mathrm{elec} + \mathrm{ZPE}$: \textbf{use para limiar a 0 K} \\
+\texttt{G4MP2 Energy} & Energia interna $U$ a 298 K \\
+\texttt{G4MP2 Enthalpy} & \textbf{Entalpia a 298 K}: use para $\Delta H_\mathrm{th}(298)$ \\
+\texttt{G4MP2 Free Energy} & \textbf{Energia livre de Gibbs a 298 K}: use para $\Delta G_\mathrm{th}(298)$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Extração via terminal}
+
+\textbf{1. Ver as três linhas-chave de um output:}
+\begin{lstlisting}[style=bash]
+$ grep -E "G4MP2\(0 K\)|G4MP2 Enthalpy|G4MP2 Free Energy" ch3no2_g4mp2.log
+\end{lstlisting}
+
+\textbf{2. Mesmo comando para os três arquivos de uma só vez:}
+\begin{lstlisting}[style=bash]
+$ grep -E "G4MP2\(0 K\)|G4MP2 Enthalpy|G4MP2 Free Energy" ch3no2_g4mp2.log ch3_g4mp2.log no2anion_g4mp2.log
+\end{lstlisting}
+
+\textbf{3. Verificar que terminou com sucesso:}
+\begin{lstlisting}[style=bash]
+$ grep "Normal termination" ch3no2_g4mp2.log
+\end{lstlisting}
+
+\subsection{Unidades}
+
+O G4(MP2) reporta \textbf{tudo em Hartree}. Para converter o limiar para eV ao final:
+\begin{equation}
+    1\;\mathrm{Hartree} = 27.2114\;\mathrm{eV} = 627.509\;\mathrm{kcal/mol}
+\end{equation}
+
+%==============================================================================
+\section{Calculando o limiar}
+%==============================================================================
+
+\subsection{Fórmulas}
+
+Denotamos $E_{0}^X$, $H^X$ e $G^X$ as energias a 0 K, entalpia a 298 K e energia livre de Gibbs a 298 K da espécie $X$, conforme lidas do output.
+
+\begin{resultado}
+\textbf{Limiar a 0 K} (o mais usado para comparação com DEA em gás frio ou feixe):
+\begin{equation}
+    \Delta E_\mathrm{th}(0\,\mathrm{K}) = E_0^\mathrm{A^\bullet} + E_0^\mathrm{B^-} - E_0^\mathrm{M}
+\end{equation}
+
+\textbf{Limiar a 298 K} (DEA em célula à temperatura ambiente):
+\begin{equation}
+    \Delta H_\mathrm{th}(298) = H^\mathrm{A^\bullet} + H^\mathrm{B^-} - H^\mathrm{M}
+\end{equation}
+
+\textbf{Limiar em energia livre} (raro para DEA em gás):
+\begin{equation}
+    \Delta G_\mathrm{th}(298) = G^\mathrm{A^\bullet} + G^\mathrm{B^-} - G^\mathrm{M}
+\end{equation}
+
+\textbf{Converter para eV:} multiplique por $27.2114$.
+\end{resultado}
+
+\subsection{Exemplo numérico ilustrativo}
+
+\begin{atencao}
+\textbf{Os números apresentados abaixo são inventados pelo autor para ilustrar o procedimento de cálculo.} Não são resultados reais de uma rodada G4(MP2) --- foram escolhidos apenas para serem internamente consistentes e cair na faixa esperada pela literatura. Quando você rodar os três inputs, substitua os valores aqui pelos de fato extraídos dos seus \texttt{.log}.
+\end{atencao}
+
+Suponha que os outputs deram (em Hartree --- \textbf{valores inventados}):
+
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Espécie} & $E(0\,\mathrm{K})$ & $H(298)$ & $G(298)$ \\
+\midrule
+CH$_3$NO$_2$ (M) & $-245.02500$ & $-245.01965$ & $-245.04920$ \\
+CH$_3^\bullet$ (A$^\bullet$) & $-39.77200$ & $-39.76830$ & $-39.78820$ \\
+NO$_2^-$ (B$^-$) & $-205.24020$ & $-205.23690$ & $-205.26250$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Limiar a 0 K:}
+\begin{align}
+    \Delta E_\mathrm{th}(0\,\mathrm{K}) &= E_0^\mathrm{CH_3} + E_0^\mathrm{NO_2^-} - E_0^\mathrm{CH_3NO_2} \nonumber \\
+    &= (-39.77200) + (-205.24020) - (-245.02500) \nonumber \\
+    &= 0.01280 \;\mathrm{Hartree} \nonumber \\
+    &= 0.01280 \times 27.2114 = \boxed{0.348\;\mathrm{eV}}
+\end{align}
+
+\textbf{Limiar a 298 K (entalpia):}
+\begin{align}
+    \Delta H_\mathrm{th}(298) &= (-39.76830) + (-205.23690) - (-245.01965) \nonumber \\
+    &= 0.01445\;\mathrm{Hartree} = \boxed{0.393\;\mathrm{eV}}
+\end{align}
+
+\textbf{Limiar em energia livre a 298 K:}
+\begin{align}
+    \Delta G_\mathrm{th}(298) &= (-39.78820) + (-205.26250) - (-245.04920) \nonumber \\
+    &= -0.00150\;\mathrm{Hartree} = \boxed{-0.041\;\mathrm{eV}}
+\end{align}
+
+Note que $\Delta G < \Delta H$ porque, na dissociação $\mathrm{M} \to \mathrm{A} + \mathrm{B}$, a entropia \textit{aumenta} (dois fragmentos livres têm mais graus de liberdade translacionais e rotacionais que a molécula original) --- então $-T\Delta S < 0$ puxa $\Delta G$ para baixo.
+
+\begin{contexto}
+\textbf{Comparação com a literatura --- os valores inventados acima são coerentes com o esperado:}
+
+Para a DEA do nitrometano, o canal $\mathrm{CH_3NO_2} + e^- \to \mathrm{CH_3}^\bullet + \mathrm{NO_2}^-$ foi estudado por Sailer \textit{et al.}\ (2002) num experimento de feixe com resolução de 140 meV, observando o \textbf{pico da seção de choque em $0.62$ eV} com $\sigma(\mathrm{NO_2}^-) \approx 10^{-21}\;\mathrm{m}^2$. Esse valor é a \textit{posição da ressonância} $\mathrm{CH_3NO_2}^{-*}$, não o limiar termodinâmico: o pico reflete o máximo da superposição Franck--Condon dentro do canal já aberto, e fica tipicamente \textit{acima} do limiar.
+
+A afinidade eletrônica adiabática do NO$_2$, medida por photodetachment de alta resolução por Ervin, Ho e Lineberger (1988), é $\mathrm{EA}(\mathrm{NO_2}) = 2.273$ eV (valor moderno e recomendado; medições anteriores em feixes moleculares, como Leffert \textit{et al.}\ 1973, reportavam $2.50 \pm 0.05$ eV, hoje superadas). Combinada com a energia de dissociação da ligação C--N em CH$_3$NO$_2$ ($D \sim 2.55$--$2.65$ eV, Luo, \textit{Comprehensive Handbook of Chemical Bond Energies}), estima-se
+\begin{equation*}
+\Delta E_\mathrm{th} \approx D(\mathrm{C\text{--}N}) - \mathrm{EA}(\mathrm{NO_2}) \sim 0.3\text{--}0.4\;\mathrm{eV}
+\end{equation*}
+--- compatível com o valor $0.35$ eV do nosso exemplo inventado.
+
+\textbf{Uso prático como sanity check:} se o seu G4(MP2) real sair muito fora da faixa $\sim 0.1$--$0.5$ eV, volte e revise carga, multiplicidade e convergência antes de tirar conclusões físicas.
+\end{contexto}
+
+%==============================================================================
+\section{Interpretação física}
+%==============================================================================
+
+\subsection{Canal endotérmico vs.\ exotérmico}
+
+\begin{itemize}
+    \item \textbf{$\Delta E_\mathrm{th} > 0$ (endotérmico):} o elétron precisa trazer energia cinética $\geq \Delta E_\mathrm{th}$. No espectro DEA, você espera ver o sinal começar em $\varepsilon \gtrsim \Delta E_\mathrm{th}$.
+    \item \textbf{$\Delta E_\mathrm{th} < 0$ (exotérmico):} o canal é termodinamicamente aberto a energia zero do elétron. O elétron incidente, mesmo lento, pode produzir o par A$^\bullet$ + B$^-$ se houver acoplamento apropriado (via ressonância).
+\end{itemize}
+
+\subsection{Por que a AE experimental pode ser maior que $\Delta E_\mathrm{th}$}
+
+\begin{itemize}
+    \item \textbf{Barreira cinética} ao longo da coordenada de dissociação (estado de transição no caminho adiabático da ressonância $\mathrm{M}^{-*}$).
+    \item \textbf{Fator Franck--Condon} desfavorável: a geometria da ressonância M$^{-*}$ no instante da captura não tem boa superposição com os produtos assintóticos.
+    \item \textbf{Produtos excitados}: se o canal que de fato aparece deixa A$^\bullet$ ou B$^-$ excitado vibracionalmente/rotacionalmente, o limiar efetivo é mais alto.
+    \item \textbf{Competição com autoionização}: o canal pode estar aberto energeticamente, mas o tempo de vida da ressonância é curto demais para o sistema chegar aos produtos.
+\end{itemize}
+
+\begin{contexto}
+\textbf{Leitura estratégica do seu espectro DEA} (Filipe):
+
+Quando você tiver a AE experimental e o $\Delta E_\mathrm{th}$ teórico, interprete a diferença:
+\begin{itemize}
+    \item AE $\approx \Delta E_\mathrm{th}$: canal sem barreira significativa, ressonância direta.
+    \item AE $>$ $\Delta E_\mathrm{th}$ (diferença $\gtrsim 0.1$ eV): provável barreira cinética ou fator Franck--Condon. Pode ser interessante investigar a PES da ressonância.
+    \item AE $<$ $\Delta E_\mathrm{th}$: algo está errado --- ou seu cálculo (carga/mult/método inadequado), ou o canal atribuído é outro (às vezes há ambiguidades, como CH$_3$O$^-$ vs.\ isômeros).
+\end{itemize}
+\end{contexto}
+
+%==============================================================================
+\section{Outros canais --- exercício para o Filipe}
+%==============================================================================
+
+Agora que você tem o canal 1 feito, refaça todo o procedimento para os canais 2 e 3 do nitrometano:
+
+\begin{enumerate}
+    \item \textbf{Canal 2:} H$^\bullet$ + CH$_2$NO$_2^-$
+    \begin{itemize}
+        \item Cuidado especial: \texttt{0 2} para H; \texttt{-1 1} para CH$_2$NO$_2^-$ (tem ressonância C=N--O$^-$, deve convergir para uma estrutura planar ou quase-planar).
+        \item H$^\bullet$ é um cálculo trivial --- a energia do átomo de H é essencialmente $-0.5$ Hartree (menos correções do HLC).
+    \end{itemize}
+    \item \textbf{Canal 3:} CH$_3$O$^-$ + NO$^\bullet$
+    \begin{itemize}
+        \item CH$_3$O$^-$: \texttt{-1 1}, C$_{3v}$.
+        \item NO$^\bullet$: \texttt{0 2}, $^2\Pi$. Para NO, cuidado: o Gaussian pode convergir num estado errado se o guess inicial for ruim. Use \texttt{scf=xqc} ou \texttt{guess=mix} se precisar.
+    \end{itemize}
+    \item \textbf{(Opcional --- canal 4):} CH$_3$O$^\bullet$ + NO$^-$
+    \begin{itemize}
+        \item CH$_3$O$^\bullet$: \texttt{0 2}.
+        \item NO$^-$: \textbf{rodar como tripleto}, \texttt{-1 3} ($^3\Sigma^-$ é o fundamental). Faça também o singleto \texttt{-1 1} para ver: a diferença de energia é o gap singleto--tripleto de NO$^-$.
+    \end{itemize}
+\end{enumerate}
+
+\begin{dica}
+Monte uma \textbf{tabela comparativa} com os limiares dos três canais e compare com as AEs experimentais que você tem. Isso já é material de discussão publicável.
+\end{dica}
+
+%==============================================================================
+\section{Troubleshooting específico de G4(MP2)}
+%==============================================================================
+
+\subsection{SCF não converge em fragmentos radicais}
+
+\textbf{Sintoma:} uma das etapas internas (em geral um MP2 UHF) falha em convergir.
+
+\textbf{Soluções (ordem de tentativa):}
+\begin{enumerate}
+    \item \texttt{\#P G4MP2 SCF=XQC} --- QC após falha do SCF normal (RECOMENDADO como primeira tentativa).
+    \item \texttt{\#P G4MP2 Guess=Mix SCF=XQC} --- mistura HOMO e LUMO no guess inicial, útil se há quase-degenerescência.
+    \item \texttt{\#P G4MP2 SCF=(MaxCycle=200,XQC)} --- aumenta teto de ciclos.
+\end{enumerate}
+
+\subsection{Contaminação de spin em camada aberta --- como verificar no output}
+
+Em cálculos \textbf{unrestricted} (UHF, UMP2, UB3LYP, UCCSD) de espécies de camada aberta --- radicais, ânions dupletos, etc.\ --- a função de onda não é autofunção exata do operador $\hat{S}^2$. Ela pode estar \textit{contaminada} por estados de multiplicidade maior. Quanto maior a contaminação, menos confiável o cálculo.
+
+\begin{conceito}
+\textbf{Valores teóricos esperados de $\langle \hat{S}^2 \rangle$:}
+\begin{center}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Multiplicidade} & $S$ & $\langle \hat{S}^2 \rangle = S(S+1)$ \\
+\midrule
+Dupleto (2)  & $1/2$ & $0.750$ \\
+Tripleto (3) & $1$   & $2.000$ \\
+Quarteto (4) & $3/2$ & $3.750$ \\
+Quinteto (5) & $2$   & $6.000$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Valores calculados \textit{acima} destes indicam contaminação por estado de multiplicidade maior.
+\end{conceito}
+
+\textbf{Como o Gaussian reporta no \texttt{.log}:} para cada etapa SCF/pós-SCF em unrestricted, o programa imprime duas linhas consecutivas. Exemplo típico para um dupleto:
+
+\begin{lstlisting}[style=gaussian]
+<Sx>= 0.0000 <Sy>= 0.0000 <Sz>= 0.5000 <S**2>= 0.7583 S= 0.5041
+ S**2 before annihilation     0.7583,   after     0.7500
+\end{lstlisting}
+
+Duas informações a olhar:
+\begin{itemize}
+    \item \texttt{<S**2>= 0.7583}: valor \textit{antes} do projetor de aniquilação (o valor ``cru'' do UHF).
+    \item \texttt{after \;\; 0.7500}: valor \textit{depois} da aniquilação do primeiro estado contaminante. Se bate com o esperado, o único contaminante relevante foi removido.
+\end{itemize}
+
+\textbf{Comando de terminal para varrer o log:}
+\begin{lstlisting}[style=bash]
+$ grep -E "S\*\*2|<S\*\*2>" ch3_g4mp2.log
+\end{lstlisting}
+
+Isso lista \textit{todas} as ocorrências ao longo das etapas internas do G4(MP2) (HF, MP2, CCSD(T), nas várias bases). Olhe especialmente as dos SPs em base grande (MP2/G3MP2LargeXP e CCSD(T)/6-31G(d)).
+
+\begin{atencao}
+\textbf{Regras práticas para julgar a contaminação:}
+\begin{itemize}
+    \item Dupleto com $\langle S^2 \rangle \in [0.75, 0.80]$: contaminação baixa, resultado \textbf{confiável}.
+    \item $[0.80, 0.85]$: contaminação moderada, resultado \textbf{aceitável} com cautela.
+    \item $> 0.85$ (mais que $\sim 13\%$ acima do esperado): \textbf{alerta vermelho} --- o radical provavelmente tem caráter multirreferencial e o G4(MP2) herda o problema.
+    \item Tripleto com $\langle S^2 \rangle \in [2.00, 2.10]$: OK. Acima de $2.15$: preocupante.
+\end{itemize}
+\end{atencao}
+
+\textbf{O que fazer se a contaminação estiver alta:}
+\begin{enumerate}
+    \item Cheque se a geometria B3LYP otimizada não está num ponto patológico (ex: estrutura deformada, ligações muito alongadas sugerindo diradical incipiente). Refaça a otimização com \texttt{guess=mix scf=xqc}.
+    \item Se persistir, o sistema provavelmente tem caráter multirreferencial e G4(MP2) não é adequado; considere métodos ROHF/ROMP2, CASPT2 ou NEVPT2.
+    \item Pelo menos \textbf{reporte $\langle S^2 \rangle$ no seu artigo/tese} como limitação do resultado, nunca esconda.
+\end{enumerate}
+
+\textbf{Para cada canal, verifique $\langle S^2 \rangle$ em:}
+\begin{itemize}
+    \item CH$_3^\bullet$ (dupleto) --- espera $0.7500$, muito limpo na prática.
+    \item NO$^\bullet$ (dupleto) --- pode ter contaminação mais alta, NO é notoriamente difícil.
+    \item NO$^-$ (tripleto) --- espera $2.0000$; se sair bem acima, desconfie.
+    \item CH$_3$O$^\bullet$ (dupleto) --- geralmente bem-comportado.
+\end{itemize}
+
+\subsection{Ânion deslocaliza (HOMO ``difuso demais'')}
+
+\textbf{Sintoma:} o elétron extra se espalha por todo o espaço, a energia do ânion fica estranhamente próxima da do neutro.
+
+\textbf{Diagnóstico:} o ânion é \textit{dipole-bound} ou \textbf{não está ligado} neste nível de base. G4(MP2) não é confiável.
+
+\textbf{Ação:}
+\begin{itemize}
+    \item Rode um single point no ânion com \texttt{aug-cc-pVTZ + difusas extras} para ver se o elétron se localiza.
+    \item Se não se localiza, o canal talvez não tenha ânion termodinamicamente estável --- isso é por si só um resultado físico.
+\end{itemize}
+
+\subsection{G4(MP2) falha para molécula grande}
+
+\textbf{Sintoma:} o job fica horas/dias no CCSD(T) ou MP2 e não termina.
+
+\textbf{Ação:}
+\begin{itemize}
+    \item Se M tem $> 20$ átomos pesados, G4(MP2) não é prático. Considere composto mais barato: \textbf{G3(MP2)}, \textbf{CBS-QB3}, ou uma DFT calibrada (ex: $\omega$B97X-D/aug-cc-pVTZ) para o sistema todo e ficar em DFT.
+    \item Alternativa: fazer B3LYP/GTBas3 otimização + freq \textbf{à mão}, e rodar \textit{só} o MP2/G3MP2LargeXP no fragmento grande, com os outros no G4(MP2) completo.
+\end{itemize}
+
+\subsection{Job de fragmento pequeno termina sem imprimir o bloco G4MP2}
+
+\textbf{Sintoma:} \texttt{ch3\_g4mp2.log} termina normalmente mas \texttt{grep G4MP2} não retorna nada.
+
+\textbf{Causa comum:} para átomos isolados (H, Li, \ldots), o G4(MP2) pode ter caminho de código diferente. Verifique o \texttt{.log} inteiro; o valor pode vir com nome ligeiramente diferente ou a versão do G16 pode ter peculiaridades. Para H, a energia G4(MP2) tabulada é $\approx -0.5020$ Hartree.
+
+%==============================================================================
+\section*{Apêndice --- Cheat Sheet do G4(MP2)}
+%==============================================================================
+\addcontentsline{toc}{section}{Apêndice --- Cheat Sheet do G4(MP2)}
+
+\subsection*{Linha de rota mínima}
+
+\begin{lstlisting}[style=gaussian]
+#P G4MP2
+\end{lstlisting}
+
+\textbf{Não combine} com \texttt{opt} ou \texttt{freq} --- G4(MP2) já faz os dois internamente.
+
+\subsection*{Opcionais úteis}
+
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+\textbf{Keyword} & \textbf{Função} \\
+\midrule
+\texttt{Temperature=X} & Reporta $H$ e $G$ a $X$ K (padrão 298.15 K) \\
+\texttt{ReadIsotopes} & Ler $T$, $P$, massas isotópicas ao final do input \\
+\texttt{SCF=XQC} & SCF robusto (tenta normal, depois QC) \\
+\texttt{Guess=Mix} & Mistura HOMO/LUMO no guess (para radicais difíceis) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{Linhas-chave do output}
+
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+\textbf{Linha} & \textbf{Usar para} \\
+\midrule
+\texttt{G4MP2(0 K)} & Limiar a 0 K ($E_0$) \\
+\texttt{G4MP2 Enthalpy} & Limiar a 298 K ($H$) \\
+\texttt{G4MP2 Free Energy} & Limiar em energia livre ($G$) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{Extração rápida via terminal}
+
+\begin{lstlisting}[style=bash]
+$ grep -E "G4MP2\(0 K\)|G4MP2 Enthalpy|G4MP2 Free Energy" arquivo.log
+$ grep "Normal termination" arquivo.log
+\end{lstlisting}
+
+\subsection*{Fórmulas do limiar}
+
+\begin{align*}
+    \Delta E_\mathrm{th}(0\,\mathrm{K}) &= E_0^\mathrm{A^\bullet} + E_0^\mathrm{B^-} - E_0^\mathrm{M} \\
+    \Delta H_\mathrm{th}(298) &= H^\mathrm{A^\bullet} + H^\mathrm{B^-} - H^\mathrm{M} \\
+    \Delta G_\mathrm{th}(298) &= G^\mathrm{A^\bullet} + G^\mathrm{B^-} - G^\mathrm{M}
+\end{align*}
+
+Conversão: $1\;\mathrm{Hartree} = 27.2114\;\mathrm{eV}$.
+
+\subsection*{Referências}
+
+\begin{itemize}
+    \item L. A. Curtiss, P. C. Redfern, K. Raghavachari, \textit{Gaussian-4 theory using reduced order perturbation theory}, \textbf{J. Chem. Phys.} \textbf{127}, 124105 (2007). \href{https://doi.org/10.1063/1.2770701}{doi:10.1063/1.2770701}
+    \item W. Sailer, A. Pelc, \v{S}. Matej\v{c}\'ik \textit{et al.}, \textit{Dissociative electron attachment study to nitromethane}, \textbf{J. Chem. Phys.} \textbf{117}, 7989 (2002). \href{https://doi.org/10.1063/1.1510446}{doi:10.1063/1.1510446}
+    \item K. M. Ervin, J. Ho, W. C. Lineberger, \textit{Ultraviolet photoelectron spectrum of NO\textsubscript{2}$^-$}, \textbf{J. Phys. Chem.} \textbf{92}, 5405 (1988). \href{https://doi.org/10.1021/j100330a017}{doi:10.1021/j100330a017} --- valor recomendado $\mathrm{EA}(\mathrm{NO_2}) = 2.273$ eV.
+    \item C. B. Leffert, W. M. Jackson, E. W. Rothe, \textit{Measurement of the electron affinity of NO\textsubscript{2}}, \textbf{J. Chem. Phys.} \textbf{58}, 5801 (1973). \href{https://doi.org/10.1063/1.1679205}{doi:10.1063/1.1679205} --- medição histórica (2.50 eV), superada por Ervin 1988.
+    \item Y.-R. Luo, \textit{Comprehensive Handbook of Chemical Bond Energies}, CRC Press (2007) --- compilação de $D$ para ligações C--N em nitrocompostos.
+\end{itemize}
+
+\vspace{2em}
+
+\begin{center}
+\textbf{Última atualização:} 14/04/2026 --- Ely Miranda
+\end{center}
+
+\end{document}
